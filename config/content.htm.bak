@@ -1,10 +1,4 @@
 <h1>About</h1>
-
-
-
-
-
-
 <p>all: <a href="https://cycu.org/all">https://cycu.org/all</a> (包羅萬象)</p>
 <p>health: <a href="https://cycu.org/health">https://cycu.org/health</a> (健康)</p>
 <p>recipes: <a href="https://cycu.org/recipes">https://cycu.org/recipes</a> (食譜)</p>
@@ -14,10 +8,147 @@
 <p>learning: <a href="https://cycu.org/learning">https://cycu.org/learning</a> (學習)</p>
 <p>tech: <a href="https://cycu.org/tech">https://cycu.org/tech</a> (科技)</p>
 <p>art: <a href="https://cycu.org/art">https://cycu.org/art</a> (藝術)</p>
+<p>易經: <a href="https://cycu.org/change">https://cycu.org/change</a> (易經)</p>
+<h1>new</h1>
+
+
+<p>[[乾]]</p>
+<p>[[111011]]</p>
+<p class="gua-status" id="gua_status"><br></p>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.27.0/full/pyodide.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  var SKIP = { SCRIPT: 1, STYLE: 1, NOSCRIPT: 1, TEXTAREA: 1, CODE: 1, PRE: 1 };
+
+  function status(msg) {
+    var el = document.getElementById("gua_status");
+    if (el) el.textContent = msg || "";
+  }
+
+  function hasMarkup(text) {
+    return text && text.indexOf("[[") !== -1 && text.indexOf("]]") !== -1;
+  }
+
+  /** 找出含 [[...]] 且適合替換的元素（略過 script/style 等） */
+  function findMarkupElements(root) {
+    var result = [];
+    var all = (root || document.body).getElementsByTagName("*");
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i];
+      if (SKIP[el.tagName]) continue;
+      if (el.id === "gua_status") continue;
+      // 只處理「自身有文字、且子元素沒有再包一層含標記的容器」的節點，
+      // 或明確標了 class="gua-markup"
+      var text = el.innerText || el.textContent || "";
+      if (!hasMarkup(text)) continue;
+      if (el.classList && el.classList.contains("gua-markup")) {
+        result.push(el);
+        continue;
+      }
+      // 若子元素也有標記，交給子元素處理，避免重複
+      var childHas = false;
+      for (var j = 0; j < el.children.length; j++) {
+        var ct = el.children[j].innerText || el.children[j].textContent || "";
+        if (hasMarkup(ct)) { childHas = true; break; }
+      }
+      if (!childHas) result.push(el);
+    }
+    return result;
+  }
+
+  async function installLocalModule(pyodide, url, name) {
+    try {
+      var res = await fetch(url, { cache: "no-store" });
+      if (!res.ok) return false;
+      var code = await res.text();
+      if (!code || !code.trim()) return false;
+      pyodide.FS.writeFile(name + ".py", code);
+      return true;
+    } catch (e) {
+      console.warn("change.py 載入失敗", url, e);
+      return false;
+    }
+  }
+
+  async function renderElement(pyodide, el) {
+    var text = el.innerText || el.textContent || "";
+    if (!hasMarkup(text)) return;
+    pyodide.globals.set("_gua_src", text);
+    var html = await pyodide.runPythonAsync(
+      "import change\n" +
+      "change.render_markup(_gua_src, target_div=None, default_method='html', lang='zh')\n"
+    );
+    if (html) el.innerHTML = html;
+  }
+
+  async function main() {
+    if (!document.body) {
+      setTimeout(main, 100);
+      return;
+    }
+
+    var targets = findMarkupElements(document.body);
+    if (targets.length === 0) {
+      // 內容可能稍後才出現（ViewPage 動態載入）
+      if (!main._tries) main._tries = 0;
+      if (main._tries++ < 20) {
+        setTimeout(main, 300);
+      }
+      return;
+    }
+
+    if (typeof loadPyodide !== "function") {
+      status("Pyodide 尚未載入…");
+      setTimeout(main, 400);
+      return;
+    }
+
+    status("載入卦象元件…");
+    var pyodide;
+    try {
+      pyodide = await loadPyodide();
+    } catch (e) {
+      status("Pyodide 失敗：" + e);
+      return;
+    }
+
+    var ok =
+      (await installLocalModule(pyodide, "/static/change.py", "change")) ||
+      (await installLocalModule(pyodide, "/downloads/change.py", "change")) ||
+      (await installLocalModule(pyodide, "./change.py", "change")) ||
+      (await installLocalModule(pyodide, "change.py", "change"));
+    if (!ok) {
+      status("請將 change.py 放到 /static/change.py");
+      return;
+    }
+
+    try {
+      targets = findMarkupElements(document.body);
+      for (var i = 0; i < targets.length; i++) {
+        await renderElement(pyodide, targets[i]);
+      }
+      status("");
+    } catch (e) {
+      status("渲染失敗：" + e);
+      console.error(e);
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", main);
+  } else {
+    main();
+  }
+})();
+</script>
 <h1>Prog</h1>
+
 <p>此頁面的程式需要 static/robot.py 以及 change.py，robot.py 可用於機器人行走模擬，而 change.py 則用來處理易經卦圖的繪製。</p>
 <p>robot.py 模擬所需的<a href="https://github.com/aroberge/reeborg/tree/master/src/images">圖像</a>取自 reeborg 機器人模擬程式，位於 images/reeborg 目錄中的 images。</p>
 <p>導入 robot.py 並指定繪圖區域的範例: <a href="/downloads/robot_ex1.txt">robot_ex1.txt</a>，<a href="/downloads/robot_ex2.txt">robot_ex2.txt</a>，<a href="/downloads/robot_ex3.txt">robot_ex3.txt</a>，<a href="/downloads/robot_ex4.txt">robot_ex4.txt</a>。</p>
+<p>導入 change.py 可繪製易經卦圖: <a href="/downloads/change_ex1.txt">change_ex1.txt</a>，<a href="/downloads/change_ex2.txt">change_ex2.txt</a>。</p>
 <script src="https://cdn.jsdelivr.net/pyodide/v314.0.7/full/pyodide.js"></script>
 <p><button id="version">version</button> <button id="hello_button">hello</button> <button id="add1to100">1 add to 100</button> <button id="robot1">機器人巡邏</button><button id="free_walk">自由行</button> <button id="numpy_ode">numpy_ode</button></p>
 <!-- Ace Editor Scripts -->
@@ -105,7 +236,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         (await installLocalModule("/downloads/robot.py", "robot"));
         (await installLocalModule("/static/change.py", "change")) ||
         (await installLocalModule("/downloads/change.py", "change"));
-        # 以下針對網頁下有目錄導入程式庫
+        // 以下針對網頁下有目錄導入程式庫
         (await installLocalModule("static/robot.py", "robot")) ||
         (await installLocalModule("downloads/robot.py", "robot"));
         (await installLocalModule("static/change.py", "change")) ||
