@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta property="head" content="H1">
+<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<title>GOOG_分析</title>
+
+<link rel="stylesheet" href="./../static/chimper/fonts/icomoon/style.css">
+<link rel="stylesheet" href="./../static/chimper/css/bootstrap.min.css">
+<link rel="stylesheet" href="./../static/chimper/css/magnific-popup.css">
+<link rel="stylesheet" href="./../static/chimper/css/jquery-ui.css">
+<link rel="stylesheet" href="./../static/chimper/css/owl.carousel.min.css">
+<link rel="stylesheet" href="./../static/chimper/css/owl.theme.default.min.css">
+<link rel="stylesheet" href="./../static/chimper/css/bootstrap-datepicker.css">
+<link rel="stylesheet" href="./../static/chimper/fonts/flaticon/font/flaticon.css">
+<link rel="stylesheet" href="./../static/chimper/css/aos.css">
+<link rel="stylesheet" href="./../static/chimper/css/style.css">
+<link rel="shortcut icon" href="./../static/favicons.png">
+
+<style type="text/css">
+.site-section { background-color: #FFFF; padding: 40px 40px; }
+body > div > div.dropdown.open { display: block; }
+img.add_border { border: 3px solid blue; }
+
+.page-navigation {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    box-sizing: border-box;
+    gap: 20px;
+    margin: 24px 0;
+    padding: 12px 0;
+    border-top: 1px solid #ddd;
+    border-bottom: 1px solid #ddd;
+}
+
+.page-navigation .previous {
+    flex: 1 1 50%;
+    min-width: 0;
+    margin-right: auto;
+    text-align: left;
+}
+
+.page-navigation .next {
+    flex: 1 1 50%;
+    min-width: 0;
+    margin-left: auto;
+    text-align: right;
+}
+
+.page-navigation a {
+    display: inline-block;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+.page-navigation a:hover {
+    text-decoration: underline;
+}
+</style>
+
+<script src="./../static/chimper/js/jquery-3.3.1.min.js"></script>
+<link rel="stylesheet" href="./../static/tipuesearch/css/normalize.min.css">
+<script src="./../static/tipuesearch/tipuesearch_set.js"></script>
+<script src="tipuesearch_content.js"></script>
+<link rel="stylesheet" href="./../static/tipuesearch/css/tipuesearch.css">
+<script src="./../static/tipuesearch/tipuesearch.js"></script>
+
+<script>
+function doSearch() {
+    if (window.jQuery && jQuery.fn.tipuesearch) {
+        jQuery('#tipue_search_input').tipuesearch({
+            newWindow: true,
+            minimumLength: 2,
+            wholeWords: false
+        });
+    }
+}
+
+if (window.jQuery) {
+    jQuery(document).ready(doSearch);
+}
+</script>
+
+<script type="text/javascript" src="./../static/syntaxhighlighter/shCore.js"></script>
+<script type="text/javascript" src="./../static/syntaxhighlighter/shBrushBash.js"></script>
+<script type="text/javascript" src="./../static/syntaxhighlighter/shBrushDiff.js"></script>
+<script type="text/javascript" src="./../static/syntaxhighlighter/shBrushJScript.js"></script>
+<script type="text/javascript" src="./../static/syntaxhighlighter/shBrushJava.js"></script>
+<script type="text/javascript" src="./../static/syntaxhighlighter/shBrushPython.js"></script>
+<script type="text/javascript" src="./../static/syntaxhighlighter/shBrushSql.js"></script>
+<script type="text/javascript" src="./../static/syntaxhighlighter/shBrushHaxe.js"></script>
+<script type="text/javascript" src="./../static/syntaxhighlighter/shBrushXml.js"></script>
+<script type="text/javascript" src="./../static/syntaxhighlighter/shBrushPhp.js"></script>
+<script type="text/javascript" src="./../static/syntaxhighlighter/shBrushPowerShell.js"></script>
+<script type="text/javascript" src="./../static/syntaxhighlighter/shBrushLua.js"></script>
+<script type="text/javascript" src="./../static/syntaxhighlighter/shBrushMojo.js"></script>
+<script type="text/javascript" src="./../static/syntaxhighlighter/shBrushWbt.js"></script>
+<script type="text/javascript" src="./../static/syntaxhighlighter/shBrushCpp.js"></script>
+<script type="text/javascript" src="./../static/syntaxhighlighter/shBrushCss.js"></script>
+<script type="text/javascript" src="./../static/syntaxhighlighter/shBrushCSharp.js"></script>
+<script type="text/javascript" src="./../static/syntaxhighlighter/shBrushDart.js"></script>
+<script type="text/javascript" src="./../static/syntaxhighlighter/shBrushRust.js"></script>
+<link type="text/css" rel="stylesheet" href="./../static/syntaxhighlighter/css/shCoreDefault.css">
+<style>
+pre, pre code, .syntaxhighlighter .line, .syntaxhighlighter table td.code .line {
+  white-space: pre !important; word-wrap: normal !important; word-break: normal !important;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+<div class="site-wrap">
+
+<div class="site-mobile-menu">
+  <div class="site-mobile-menu-header">
+    <div class="site-mobile-menu-close mt-3">
+      <span class="icon-close2 js-menu-toggle"></span>
+    </div>
+  </div>
+  <div class="site-mobile-menu-body"></div>
+</div>
+
+<header class="site-navbar py-4 bg-white" role="banner">
+  <div class="container">
+    <div class="row align-items-center">
+      <h1>包羅萬象</h1>
+
+      <div class="pl-4">
+        <form action="#" onsubmit="return false;">
+          <input type="text"
+                 placeholder="Search"
+                 name="q"
+                 id="tipue_search_input"
+                 pattern=".{2,}"
+                 title="At least 2 characters">
+        </form>
+      </div>
+
+      <div class="col-12 col-md-10 d-none d-xl-block">
+        <nav class="site-navigation position-relative text-right" role="navigation">
+          <ul class="site-menu js-clone-nav mr-auto d-none d-lg-block">
+<li class="active has-children">
+<a href="index.html">Home</a>
+<ul class="dropdown">
+<li><a href="sitemap.html">SMap</a></li>
+</ul>
+</li>
+<li><a href="About.html">About</a></li>
+<li><a href="啟動.html">啟動</a></li>
+<li class="has-children"><a href="new.html">new</a><ul class="dropdown">
+<li class="has-children"><a href="GOOG.html">GOOG</a><ul class="dropdown">
+<li><a href="GOOG_分析.html">GOOG_分析</a></li>
+</ul>
+</li>
+<li><a href="math_eq.html">math_eq</a></li>
+</ul>
+</li>
+<li><a href="Prog.html">Prog</a></li>
+</ul>
+
+        </nav>
+      </div>
+
+      <div class="d-inline-block d-xl-none ml-md-0 mr-auto py-3"
+           style="position: relative; top: 3px;">
+        <a href="#" class="site-menu-toggle js-menu-toggle text-black">
+          <span class="icon-menu h3"></span>
+        </a>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div id="tipue_search_content">
+<h1>GOOG_分析</h1>
+<nav class="page-navigation" aria-label="Page navigation">
+<div class="previous">&lt;&lt; <a href="GOOG.html">Previous: GOOG</a></div>
+<div class="next"><a href="math_eq.html">Next: math_eq</a> &gt;&gt;</div>
+</nav>
+
+<p><a href="./../downloads/goog_ai_capex_analysis.zip">goog_ai_capex_analysis.zip</a></p>
+<!-- MathJax Configuration -->
+<script>
+    window.MathJax = {
+        tex: {
+            inlineMath: [['$', '$'], ['\\(', '\\)']],
+            displayMath: [['$$', '$$'], ['\\[', '\\]']],
+            processEscapes: true
+        },
+        startup: {
+            typeset: true
+        }
+    };
+    
+</script>
+<!-- MathJax Loader -->
+<script src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js">
+    
+</script>
+<p>要判定 GOOG（Alphabet）的新增 AI 資本是否能持續創造高於資金成本的報酬，而且不會犧牲原有 Google Search 廣告獲利能力，建議不要只搜尋「Google AI 投資回報」這類新聞。</p>
+<p>更有效的方法是建立一套 公開資料蒐集 → 財務指標計算 → 歷史趨勢比較 → 投資假設驗證 的流程。</p>
+<p>這件事其實可以做到相當深入，即使 Alphabet 沒有單獨公布 Gemini 的營收、成本及 ROIC，也能利用財報、法說會、SEC 文件和第三方產業資料，建立合理的估算模型。</p>
+<p>建議分成兩個獨立的研究問題：</p>
+<ul>
+<li>問題 A：AI 投資是否創造經濟價值？ 也就是增量 ROIC 是否高於 WACC（加權平均資金成本）。</li>
+<li>問題 B：AI 是否侵蝕搜尋廣告的經濟價值？ 也就是 Search 的營收、單位流量變現能力及營業利益是否惡化。</li>
+</ul>
+<p>最後再把兩者合併，判斷 GOOG 的長期競爭力。</p>
+<h4>一、先建立公開資料來源清單</h4>
+<p>優先使用以下六種來源，而不是依賴財經新聞的二手解讀。</p>
+<h4>1. 官方資料：Alphabet Investor Relations 與 SEC</h4>
+<p>Alphabet Investor Relations</p>
+<p>第一優先</p>
+<p>公司官方財報、法說會逐字稿、管理層展望。</p>
+<ul>
+<li><a href="https://abc.xyz/investor/?utm_source=chatgpt.com">Alphabet Investor Relations</a></li>
+<li><a href="https://abc.xyz/investor/events/?utm_source=chatgpt.com">Earnings Calls &amp; Events</a></li>
+<li><a href="https://abc.xyz/investor/other/annual-reports/?utm_source=chatgpt.com">Annual Reports</a> SEC EDGAR 第一優先 10-Q、10-K、現金流、折舊、租賃承諾、資產負債表及會計附註。</li>
+<li><a href="https://www.sec.gov/edgar/search/?utm_source=chatgpt.com">SEC EDGAR 搜尋</a></li>
+<li><a href="https://www.sec.gov/Archives/edgar/data/1652044/?utm_source=chatgpt.com">Alphabet SEC 歷史申報文件</a></li>
+</ul>
+<p>建議每季下載：</p>
+<table>
+<thead>
+<tr>
+<th>文件</th>
+<th>主要用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10-Q</td>
+<td>季度財務、CapEx、折舊、現金流</td>
+</tr>
+<tr>
+<td>10-K</td>
+<td>全年財務、風險因素、會計政策</td>
+</tr>
+<tr>
+<td>Earnings Release</td>
+<td>Search、Cloud、Services 的營收與營業利益</td>
+</tr>
+<tr>
+<td>Earnings Call Transcript</td>
+<td>管理層對 AI 投資、成本、需求的解釋</td>
+</tr>
+<tr>
+<td>Investor Presentation</td>
+<td>AI 商業化、產品使用量與業務策略</td>
+</tr>
+</tbody>
+</table>
+<p>特別注意 10-Q 裡的三個部分：</p>
+<ul>
+<li>Consolidated Statements of Cash Flows</li>
+<li>Property and Equipment</li>
+<li>Segment Information</li>
+</ul>
+<p>這些資料是建立 AI 資本回報模型的基礎。</p>
+<h4>2. 第三方財務與資本成本資料</h4>
+<p><a href="https://fred.stlouisfed.org/series/DGS10?utm_source=chatgpt.com">美國 10 年期公債殖利率 DGS10</a></p>
+<p>用來估算無風險利率（Risk-free Rate）。</p>
+<p>Aswath Damodaran</p>
+<p><a href="https://pages.stern.nyu.edu/adamodar/?utm_source=chatgpt.com">Equity Risk Premium 與產業財務資料</a></p>
+<p>用來估算股權風險溢酬（ERP）、產業資本成本及估值參數。</p>
+<p>Stock Analysis</p>
+<p><a href="https://stockanalysis.com/stocks/goog/financials/?utm_source=chatgpt.com">GOOG 財務報表</a></p>
+<p>適合快速整理歷年收入、利潤、現金流和資產負債表。</p>
+<p>Alpha Spread</p>
+<p><a href="https://www.alphaspread.com/?utm_source=chatgpt.com">ROIC、WACC 與估值分析</a></p>
+<p>適合與自己計算的資本報酬率交叉比對。</p>
+<p>以 SEC 與 Alphabet 官方資料為準，第三方網站只用來交叉檢查，不直接照抄它們的 ROIC 或 WACC。</p>
+<h4>二、如何判斷 AI 新增資本報酬高於 WACC？</h4>
+<p>這是第一個核心模型。</p>
+<h4>1. 先估算 Alphabet 的 WACC</h4>
+<p>WACC 是公司取得資金所需承擔的加權平均成本。</p>
+<p>公式：</p>
+<p>$$ WACC = E/V \times R_e + D/V \times R_d(1-T) $$</p>
+<p>其中：</p>
+<ul>
+<li>E：股權市值。</li>
+<li>D：有息負債市值。</li>
+<li>V：E+D。</li>
+<li>Re：股權成本。</li>
+<li>Rd：債務成本。</li>
+<li>T：有效稅率。</li>
+</ul>
+<p>股權成本使用 CAPM：</p>
+<p>$$ R_e=R_f+\beta \times ERP $$</p>
+<p>實際查詢方式：</p>
+<table>
+<thead>
+<tr>
+<th>參數</th>
+<th>查詢方式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>無風險利率 Rf</td>
+<td>FRED DGS10</td>
+</tr>
+<tr>
+<td>Beta</td>
+<td>Google Finance、Morningstar、其他金融資料庫</td>
+</tr>
+<tr>
+<td>ERP</td>
+<td>Damodaran Implied ERP</td>
+</tr>
+<tr>
+<td>債務成本 Rd</td>
+<td>Alphabet 債券殖利率或利息成本</td>
+</tr>
+<tr>
+<td>稅率 T</td>
+<td>Alphabet 10-K 有效稅率</td>
+</tr>
+</tbody>
+</table>
+<p>以 2026 年 11 月可取得的資料為例：</p>
+<ul>
+<li>FRED 2026/11/12 的美國十年期公債殖利率為 5.10%。 fred.stlouisfed.org</li>
+<li>Damodaran 2026/11/1 公布的美國隱含 ERP 有多種估算口徑，其中一種為 4.41%。 Stern School of Business</li>
+</ul>
+<p>這些只是模型輸入，不能直接把 5.10% 和 4.41% 相加就當成 GOOG 的 WACC，還需要 Beta、債務成本、資本結構及一致的風險溢酬口徑。</p>
+<h4>2. 計算 GOOG 的整體 ROIC</h4>
+<p>$$ ROIC = \frac{NOPAT}{Average\ Invested\ Capital} $$</p>
+<p>其中：</p>
+<p>$$ NOPAT=Operating\ Income \times (1-T) $$</p>
+<p>Invested Capital 需要一致定義，通常從股東權益、有息負債扣除非營運現金等項目計算。</p>
+<p>例如：</p>
+<table>
+<thead>
+<tr>
+<th>項目</th>
+<th>假設數字</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>營業利益</td>
+<td>$100B</td>
+</tr>
+<tr>
+<td>稅率</td>
+<td>20%</td>
+</tr>
+<tr>
+<td>NOPAT</td>
+<td>$80B</td>
+</tr>
+<tr>
+<td>平均投入資本</td>
+<td>$400B</td>
+</tr>
+<tr>
+<td>ROIC</td>
+<td>20%</td>
+</tr>
+<tr>
+<td>WACC</td>
+<td>9%</td>
+</tr>
+<tr>
+<td>ROIC - WACC</td>
+<td>+11 個百分點</td>
+</tr>
+</tbody>
+</table>
+<p>經濟價值創造但這裡要特別注意：</p>
+<p>Alphabet 整體 ROIC 高於 WACC，不代表新增 AI 資本也高於 WACC。</p>
+<p>因為 Google 原本的搜尋廣告業務就可能擁有非常高的資本報酬率，舊業務的獲利會掩蓋新 AI 投資的低報酬。</p>
+<h4>3. 真正重要的是增量 ROIC</h4>
+<p>這才是應該建立的核心指標。</p>
+<p>$$ Incremental\ ROIC = \frac{\Delta NOPAT} {\Delta Invested\ Capital} $$</p>
+<p>例如：</p>
+<table>
+<thead>
+<tr>
+<th>項目</th>
+<th>年度 A</th>
+<th>年度 B</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>新增投入資本</td>
+<td>$100B</td>
+<td>$150B</td>
+</tr>
+<tr>
+<td>新增 NOPAT</td>
+<td>$15B</td>
+<td>$12B</td>
+</tr>
+<tr>
+<td>Incremental ROIC</td>
+<td>15%</td>
+<td>8%</td>
+</tr>
+<tr>
+<td>假設 WACC</td>
+<td>9%</td>
+<td>9%</td>
+</tr>
+</tbody>
+</table>
+<p>年度 B 就是明顯的警訊。</p>
+<p>投入資本增加 50%，但新增 NOPAT 反而減少。</p>
+<p>如果這個現象持續出現，代表資本配置的經濟效益正在惡化。</p>
+<p>不過，這個計算還不是純 AI ROIC，因為 Alphabet 沒有公開每一筆 AI 投資對應的收入、成本及資產。應該把它標示為「公司整體增量 ROIC 代理指標」，再透過 Cloud、AI 研發及搜尋變現資料拆解原因。</p>
+<h4>三、如何從公開財報拆出 AI 投資成本？</h4>
+<p>這裡是研究上最重要、也最容易犯錯的地方。</p>
+<p>AI 成本不只 CapEx。</p>
+<p>分成四個資料欄位：</p>
+<table>
+<thead>
+<tr>
+<th>成本項目</th>
+<th>財報搜尋關鍵字</th>
+<th>需要觀察的內容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>資本支出</td>
+<td>Capital Expenditures</td>
+<td>伺服器、資料中心、網路設備</td>
+</tr>
+<tr>
+<td>折舊</td>
+<td>Depreciation</td>
+<td>AI 基礎設施逐年進入損益</td>
+</tr>
+<tr>
+<td>研發</td>
+<td>Research and Development</td>
+<td>AI 人才、模型訓練、研發</td>
+</tr>
+<tr>
+<td>營運成本</td>
+<td>Technical Infrastructure Operations</td>
+<td>電力、散熱、維運、租用算力</td>
+</tr>
+</tbody>
+</table>
+<p>另外，還有一項不能忽略：</p>
+<p>租賃與長期採購承諾。</p>
+<p>Alphabet 可能透過租賃資料中心、購買電力或簽訂長期算力合約，承擔尚未完全反映在當期 CapEx 的經濟義務。</p>
+<p>因此，除了 CapEx，還要查：</p>
+<ul>
+<li>Operating lease commitments</li>
+<li>Finance lease commitments</li>
+<li>Purchase commitments</li>
+<li>Energy commitments</li>
+<li>Pre-commencement leases</li>
+</ul>
+<h4>實際案例：2026 Q3</h4>
+<p>Alphabet 2026 Q3 官方 SEC 10-Q 及法說會資料：</p>
+<table>
+<thead>
+<tr>
+<th>指標</th>
+<th>2026 Q3 或前九個月</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Q3 CapEx</td>
+<td>$51.4B</td>
+</tr>
+<tr>
+<td>前九個月 CapEx</td>
+<td>$132.0B</td>
+</tr>
+<tr>
+<td>前九個月折舊</td>
+<td>$22.0B</td>
+</tr>
+<tr>
+<td>Q3 營業現金流</td>
+<td>$42.3B</td>
+</tr>
+<tr>
+<td>Q3 自由現金流</td>
+<td>-$9.1B</td>
+</tr>
+<tr>
+<td>Q3 AI 相關共享研發費用</td>
+<td>包含於 Alphabet-level activities</td>
+</tr>
+</tbody>
+</table>
+<p>特別值得注意的是：</p>
+<p>Alphabet 在法說會指出，Q3 技術基礎設施投資約 65% 用於伺服器與網路設備，這些設備一般使用年限約六年；其餘 35% 用於資料中心，使用年限約七至四十年。</p>
+<p>這表示不能只用當季折舊費用衡量 AI 投資成本，因為大量資產仍處於使用初期，未來折舊可能繼續增加。</p>
+<p>此外，法說會提到：</p>
+<ul>
+<li>未來採購承諾約 $924B。</li>
+<li>尚未開始的租賃及其他義務約 $152B。</li>
+</ul>
+<p>這些不是全部立即到期的負債，也不能全部視為 AI 專屬投資，但它們代表未來資本配置的彈性可能受到限制。</p>
+<p>2026 Q3 Earnings Call</p>
+<h4>四、如何判斷 AI 沒有犧牲原本 Search 廣告獲利？</h4>
+<p>這是第二個核心模型。</p>
+<p>建議將 Search 拆成四個層次來追蹤。</p>
+<h4>1. 搜尋需求是否持續增加？</h4>
+<p>查詢：</p>
+<ul>
+<li>Google Search queries growth</li>
+<li>Search usage</li>
+<li>Commercial search queries</li>
+<li>AI Overviews usage</li>
+<li>AI Mode adoption</li>
+</ul>
+<p>重點不是單純搜尋次數增加，而是增加的搜尋是否具有商業價值。</p>
+<p>例如：</p>
+<table>
+<thead>
+<tr>
+<th>搜尋類型</th>
+<th>商業價值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>查詢天氣</td>
+<td>通常較低</td>
+</tr>
+<tr>
+<td>研究產品規格</td>
+<td>中等</td>
+</tr>
+<tr>
+<td>比較商品價格</td>
+<td>高</td>
+</tr>
+<tr>
+<td>搜尋購買服務</td>
+<td>高</td>
+</tr>
+</tbody>
+</table>
+<p>如果 AI 讓搜尋量增加，但高商業意圖的搜尋變少，就可能出現流量增加、廣告價值下降的問題。</p>
+<h4>2. 廣告變現能力是否下降？</h4>
+<p>建議追蹤：</p>
+<ul>
+<li>Search advertising revenue</li>
+<li>Paid clicks</li>
+<li>Cost per click（CPC）</li>
+<li>Traffic acquisition costs（TAC）</li>
+<li>Search advertising market share</li>
+</ul>
+<p>最重要的是：</p>
+<p>$$ Search\ Monetization = \frac{Search\ Advertising\ Revenue} {Commercial\ Search\ Queries} $$</p>
+<p>這個數字理想上可以反映每次商業搜尋帶來的廣告收入。</p>
+<p>但要注意，Alphabet 不會完整公開所有商業搜尋次數，因此無法直接精確計算。可以用 Search 廣告收入成長率與查詢量成長率作為替代指標。</p>
+<p>例如：</p>
+<table>
+<thead>
+<tr>
+<th>指標</th>
+<th>健康狀態</th>
+<th>危險狀態</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Search 查詢量</td>
+<td>+20%</td>
+<td>+20%</td>
+</tr>
+<tr>
+<td>Search 廣告營收</td>
+<td>+18%</td>
+<td>+5%</td>
+</tr>
+<tr>
+<td>廣告營收／查詢量代理值</td>
+<td>-1.7%</td>
+<td>-12.5%</td>
+</tr>
+</tbody>
+</table>
+<p>右邊的情況就值得警戒。</p>
+<p>不過也要排除廣告市場景氣、匯率及產業組合的影響。</p>
+<h4>3. Search 的營業利益率是否受到影響？</h4>
+<p>這是比較困難的部分。</p>
+<p>Alphabet 目前公開 Google Services 的營業利益，但沒有單獨公布 Search 的完整營業利益。</p>
+<p>因此可以使用兩層方法：</p>
+<p>第一層：追蹤 Google Services：</p>
+<p>$$ Services\ Operating\ Margin = \frac{Services\ Operating\ Income} {Services\ Revenue} $$</p>
+<p>第二層：觀察整體廣告成本：</p>
+<ul>
+<li>TAC</li>
+<li>折舊</li>
+<li>AI 研發費用</li>
+<li>技術基礎設施成本</li>
+<li>員工薪酬</li>
+</ul>
+<p>但必須注意，Google Services 包含 YouTube、訂閱服務等，不能直接將 Services 營業利益率當成 Search 利潤率。</p>
+<h4>4. 追蹤 AI 搜尋是否真正產生收入？</h4>
+<p>建議查詢以下公開資訊：</p>
+<ul>
+<li>Google AI Mode ads</li>
+<li>AI Overviews advertising monetization</li>
+<li>Google AI search advertising formats</li>
+<li>AI search commercial conversion</li>
+<li>Google Gemini subscription revenue</li>
+</ul>
+<p>尤其要留意管理層是否開始披露：</p>
+<ol>
+<li>AI 搜尋廣告曝光量。</li>
+<li>AI 搜尋廣告點擊率。</li>
+<li>AI 搜尋 CPC。</li>
+<li>AI 搜尋每次查詢收入。</li>
+<li>AI 搜尋的廣告主轉換率。</li>
+</ol>
+<p>如果這些資料沒有公開，就不要自行假設 AI Mode 的變現率高於或低於傳統搜尋。</p>
+<p>補充一項資料限制：2026 Q3 官方財報和法說會，確實披露 Search 營收及查詢量，但沒有提供足以完整計算 AI Mode 與傳統搜尋單位變現率的分項數據。之前提及的 Paid Clicks、CPC 具體數字也不應直接當成已由這份官方資料核實的數據。</p>
+<h4>五、如何利用 Google 公開資料做每季研究？</h4>
+<p>以下是可以直接複製到 Google 搜尋的關鍵字。</p>
+<p>A. AI 投資回報</p>
+<p>Alphabet AI capital expenditure return on invested capital 2026</p>
+<p>Google AI infrastructure depreciation cost 2026 10-Q</p>
+<p>Alphabet AI data center investment operating margin 2026</p>
+<p>Google Cloud AI revenue operating income margin 2026</p>
+<p>Alphabet management commentary AI capex ROI cost of capital</p>
+<p>B. Search 廣告競爭力</p>
+<p>Google Search advertising revenue growth versus query growth 2026</p>
+<p>Google AI Mode advertising monetization 2026</p>
+<p>Google AI Overviews ad revenue conversion rate</p>
+<p>Google search advertising market share 2026</p>
+<p>Google Search CPC paid clicks traffic acquisition costs 2026</p>
+<p>C. 競爭者與替代風險</p>
+<p>Google Gemini versus ChatGPT usage market share 2026</p>
+<p>Google Cloud AWS Microsoft Azure AI infrastructure profitability 2026</p>
+<p>AI search user behavior commercial intent 2026</p>
+<p>我建議搜尋時加上以下限制：</p>
+<ul>
+<li><code>site:sec.gov</code>：找 SEC 官方文件。</li>
+<li><code>site:abc.xyz</code>：找 Alphabet 官方資料。</li>
+<li><code>site:fred.stlouisfed.org</code>：找利率資料。</li>
+<li><code>2026 Q3</code>：鎖定財報季度。</li>
+<li><code>earnings call transcript</code>：找管理層解釋。</li>
+</ul>
+<p>不要只看搜尋結果摘要，最好開啟原始財報或逐字稿。</p>
+<h4>六、建立真正可操作的 Excel 研究模型</h4>
+<p>建議把工作簿分成五張表。</p>
+<table>
+<thead>
+<tr>
+<th>工作表</th>
+<th>蒐集內容</th>
+<th>目的</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>01 Financials</td>
+<td>Revenue、EBIT、FCF、CapEx</td>
+<td>整體財務</td>
+</tr>
+<tr>
+<td>02 AI Investment</td>
+<td>CapEx、折舊、AI R&amp;D、租賃</td>
+<td>AI 投入成本</td>
+</tr>
+<tr>
+<td>03 Search Economics</td>
+<td>Search Revenue、Queries、CPC、TAC</td>
+<td>搜尋獲利能力</td>
+</tr>
+<tr>
+<td>04 WACC &amp; ROIC</td>
+<td>Beta、ERP、Debt、ROIC</td>
+<td>資本報酬</td>
+</tr>
+<tr>
+<td>05 Scenario</td>
+<td>2027–2030 預測</td>
+<td>長期價值</td>
+</tr>
+</tbody>
+</table>
+<p>最重要的是每個數字都要保留：</p>
+<ul>
+<li>原始資料來源網址。</li>
+<li>財報季度。</li>
+<li>公布日期。</li>
+<li>單位（百萬美元或十億美元）。</li>
+<li>實際數字或分析師估算。</li>
+<li>GAAP 或 Non-GAAP。</li>
+</ul>
+<p>這樣未來財報更新時，才能避免資料口徑不一致。</p>
+<h4>特別建立這四個警戒公式</h4>
+<table>
+<thead>
+<tr>
+<th>指標</th>
+<th>計算方式</th>
+<th>警戒方向</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>增量 ROIC Spread</td>
+<td>Incremental ROIC - WACC</td>
+<td>持續下降</td>
+</tr>
+<tr>
+<td>FCF Margin</td>
+<td>FCF / Revenue</td>
+<td>持續下降</td>
+</tr>
+<tr>
+<td>Search Monetization Proxy</td>
+<td>Search Revenue Growth - Query Growth</td>
+<td>長期為負</td>
+</tr>
+<tr>
+<td>Cloud Incremental Margin</td>
+<td>增量 Cloud EBIT / 增量 Cloud Revenue</td>
+<td>持續下降</td>
+</tr>
+</tbody>
+</table>
+<p>其中 Search Monetization Proxy 只是代理指標，不是精確的單次搜尋收入。</p>
+<h4>七、以目前 2026 Q3 公開資料，先做一次初步判讀</h4>
+<p>這是很值得注意的地方。</p>
+<p>Alphabet Q3 2026 財務訊號</p>
+<p>Search 營收年增</p>
+<h4>+12%</h4>
+<p>Cloud 營收年增</p>
+<h4>+103%</h4>
+<p>Q3 CapEx</p>
+<h4>$51.4B</h4>
+<p>Q3 FCF</p>
+<h4>-$9.1B</h4>
+<p>Cloud 營業利益率</p>
+<p>2025 Q3</p>
+<p>23.7%</p>
+<p>2026 Q3</p>
+<p>36.2%</p>
+<p>資料：Alphabet Q3 2026 官方財報與法說會。</p>
+<p>這組資料目前透露：</p>
+<p>正面訊號</p>
+<ul>
+<li>Search 營收仍然成長。</li>
+<li>Cloud 營收大幅成長。</li>
+<li>Cloud 營業利益率也在改善。</li>
+<li>管理層表示 AI 投資正在帶動 Search 使用量及企業客戶需求。</li>
+</ul>
+<p>負面訊號</p>
+<ul>
+<li>CapEx 已經非常龐大。</li>
+<li>Q3 自由現金流轉負。</li>
+<li>折舊與基礎設施營運成本持續上升。</li>
+<li>管理層預期 2027 年 CapEx 還會顯著增加。</li>
+<li>Cloud 未來也可能因第三方算力成本而面臨短期利潤率壓力。 2026 Q3 Earnings Call +1</li>
+</ul>
+<p>因此，目前不會直接認定 Google 的 AI 投資回報已經惡化，也不會認定它已經成功。</p>
+<p>更精確的說法是：</p>
+<p>AI 商業化目前呈現正向跡象，但資本密集度正在大幅提高，未來的增量 ROIC 和自由現金流能否跟上，是最需要驗證的問題。</p>
+<h4>八推薦的下一步：建立 GOOG AI 投資回報監控系統</h4>
+<p>如果要把這件事做成可以長期使用的投資研究工具，建議直接建立一份 Excel，而不是每季重新閱讀大量新聞。</p>
+<h4>GOOG AI 投資回報研究模型</h4>
+<p>建議研究架構模型需要完成的五件事</p>
+<ol>
+<li>自動整理 2022–2026 歷史財務數據 Revenue、Operating Income、FCF、CapEx、Depreciation。</li>
+<li>估算 WACC 與歷史 ROIC 比較新增資本報酬率與資金成本。</li>
+<li>建立 Search 廣告經濟模型 Search Revenue、查詢量、變現能力、廣告成本。</li>
+<li>建立 2027–2030 三種 AI 投資情境 樂觀、基準、悲觀。</li>
+<li>建立紅黃綠燈警戒系統 當增量 ROIC 下降、FCF 惡化或 Search 變現能力下降時，標記風險。</li>
+</ol>
+<nav class="page-navigation" aria-label="Page navigation">
+<div class="previous">&lt;&lt; <a href="GOOG.html">Previous: GOOG</a></div>
+<div class="next"><a href="math_eq.html">Next: math_eq</a> &gt;&gt;</div>
+</nav>
+<script>
+(function(){
+  function restorePreNewlines(){
+    var nodes=document.querySelectorAll('pre');
+    for(var i=0;i<nodes.length;i++){
+      var pre=nodes[i], html=pre.innerHTML;
+      if(!html) continue;
+      var fixed=html.replace(/<br\s*\/?\s*(?:\s[^>]*)?>/gi,'\n').replace(/\r\n/g,'\n').replace(/\r/g,'\n');
+      if(fixed!==html) pre.innerHTML=fixed;
+    }
+  }
+  function run(){
+    restorePreNewlines();
+    if(!window.SyntaxHighlighter) return;
+    try{
+      if(SyntaxHighlighter.config){ SyntaxHighlighter.config.bloggerMode=true; SyntaxHighlighter.config.stripBrs=false; }
+      if(typeof SyntaxHighlighter.all==='function') SyntaxHighlighter.all();
+    }catch(e){}
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',run,{once:true});
+  else run();
+})();
+</script>
+</div><!-- /tipue_search_content -->
+
+<div class="container">
+  <div class="row pt-3 mx-auto">
+    <p>
+      Copyright &copy;<script>document.write(new Date().getFullYear());</script>
+      All rights reserved |
+      <i class="icon-heart" aria-hidden="true"></i>
+      by <a href="https://colorlib.com" target="_blank">Colorlib</a>
+    </p>
+  </div>
+</div>
+
+</div><!-- /site-wrap -->
+
+<script src="./../static/chimper/js/jquery-migrate-3.0.1.min.js"></script>
+<script src="./../static/chimper/js/jquery-ui.js"></script>
+<script src="./../static/chimper/js/popper.min.js"></script>
+<script src="./../static/chimper/js/bootstrap.min.js"></script>
+<script src="./../static/chimper/js/owl.carousel.min.js"></script>
+<script src="./../static/chimper/js/jquery.stellar.min.js"></script>
+<script src="./../static/chimper/js/jquery.countdown.min.js"></script>
+<script src="./../static/chimper/js/jquery.magnific-popup.min.js"></script>
+<script src="./../static/chimper/js/bootstrap-datepicker.min.js"></script>
+<script src="./../static/chimper/js/aos.js"></script>
+<script src="./../static/chimper/js/main.js"></script>
+</body>
+</html>
