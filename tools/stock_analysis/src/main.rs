@@ -247,16 +247,45 @@ fn fetch_chart(ticker: &str, range: &str, interval: &str) -> Result<Vec<PriceBar
     Ok(bars)
 }
 
-fn fetch_quote(ticker: &str) -> Result<QuoteInfo> {
+/// 自 chart 回應的 meta 解析報價（quoteSummary / v7 常回 401，chart 較穩定）
+fn quote_from_chart_meta(meta: &Value) -> QuoteInfo {
+    let f = |key: &str| meta.get(key).and_then(|x| x.as_f64());
+    let s = |key: &str| {
+        meta.get(key)
+            .and_then(|x| x.as_str())
+            .unwrap_or("")
+            .to_string()
+    };
+    let name = {
+        let n = s("longName");
+        if n.is_empty() {
+            s("shortName")
+        } else {
+            n
+        }
+    };
+    QuoteInfo {
+        name,
+        price: f("regularMarketPrice"),
+        prev_close: f("chartPreviousClose").or_else(|| f("previousClose")),
+        market_cap: f("marketCap"), // meta 未必有
+        pe: f("trailingPE"),
+        eps: f("epsTrailingTwelveMonths"),
+        fifty_two_high: f("fiftyTwoWeekHigh"),
+        fifty_two_low: f("fiftyTwoWeekLow"),
+        volume: f("regularMarketVolume"),
+        avg_volume: f("averageDailyVolume3Month").or_else(|| f("averageVolume")),
+    }
+}
+
+fn fetch_quote_summary_optional(ticker: &str) -> Option<QuoteInfo> {
     let url = format!(
         "https://query1.finance.yahoo.com/v10/finance/quoteSummary/{}?modules=price,summaryDetail,defaultKeyStatistics",
         urlencoding::encode(ticker)
     );
-    let client = http_client()?;
-    let v: Value = client.get(&url).send()?.error_for_status()?.json()?;
-    let r = v
-        .pointer("/quoteSummary/result/0")
-        .context("Yahoo quoteSummary: no result")?;
+    let client = http_client().ok()?;
+    let v: Value = client.get(&url).send().ok()?.json().ok()?;
+    let r = v.pointer("/quoteSummary/result/0")?;
     let f = |path: &str| r.pointer(path).and_then(|x| x.as_f64());
     let s = |path: &str| {
         r.pointer(path)
@@ -264,26 +293,82 @@ fn fetch_quote(ticker: &str) -> Result<QuoteInfo> {
             .unwrap_or("")
             .to_string()
     };
-    Ok(QuoteInfo {
-        name: {
-            let n = s("/price/longName");
-            if n.is_empty() {
-                s("/price/shortName")
-            } else {
-                n
-            }
-        },
+    let name = {
+        let n = s("/price/longName");
+        if n.is_empty() {
+            s("/price/shortName")
+        } else {
+            n
+        }
+    };
+    Some(QuoteInfo {
+        name,
         price: f("/price/regularMarketPrice/raw"),
         prev_close: f("/price/regularMarketPreviousClose/raw"),
         market_cap: f("/price/marketCap/raw"),
         pe: f("/summaryDetail/trailingPE/raw")
             .or_else(|| f("/defaultKeyStatistics/trailingPE/raw")),
         eps: f("/defaultKeyStatistics/trailingEps/raw"),
-        fifty_two_high: f("/summaryDetail/fiftyTwoWeekHigh/raw"),
-        fifty_two_low: f("/summaryDetail/fiftyTwoWeekLow/raw"),
+        fifty_two_high: f("/summaryDetail/fiftyTwoWeekHigh/raw")
+            .or_else(|| f("/price/fiftyTwoWeekHigh/raw")),
+        fifty_two_low: f("/summaryDetail/fiftyTwoWeekLow/raw")
+            .or_else(|| f("/price/fiftyTwoWeekLow/raw")),
         volume: f("/price/regularMarketVolume/raw"),
         avg_volume: f("/summaryDetail/averageVolume/raw"),
     })
+}
+
+fn merge_quote(primary: QuoteInfo, fallback: QuoteInfo) -> QuoteInfo {
+    QuoteInfo {
+        name: if primary.name.is_empty() {
+            fallback.name
+        } else {
+            primary.name
+        },
+        price: primary.price.or(fallback.price),
+        prev_close: primary.prev_close.or(fallback.prev_close),
+        market_cap: primary.market_cap.or(fallback.market_cap),
+        pe: primary.pe.or(fallback.pe),
+        eps: primary.eps.or(fallback.eps),
+        fifty_two_high: primary.fifty_two_high.or(fallback.fifty_two_high),
+        fifty_two_low: primary.fifty_two_low.or(fallback.fifty_two_low),
+        volume: primary.volume.or(fallback.volume),
+        avg_volume: primary.avg_volume.or(fallback.avg_volume),
+    }
+}
+
+fn fetch_quote(ticker: &str) -> Result<QuoteInfo> {
+    // 優先 chart meta（穩定），再嘗試 quoteSummary 補市值／本益比
+    let url = format!(
+        "https://query1.finance.yahoo.com/v8/finance/chart/{}?range=5d&interval=1d",
+        urlencoding::encode(ticker)
+    );
+    let client = http_client()?;
+    let v: Value = client.get(&url).send()?.error_for_status()?.json()?;
+    let meta = v
+        .pointer("/chart/result/0/meta")
+        .cloned()
+        .context("Yahoo chart meta missing")?;
+    let mut q = quote_from_chart_meta(&meta);
+    if let Some(extra) = fetch_quote_summary_optional(ticker) {
+        q = merge_quote(extra, q);
+    }
+    // 若仍無現價，用最後收盤近似
+    if q.price.is_none() {
+        if let Some(closes) = v.pointer("/chart/result/0/indicators/quote/0/close") {
+            if let Some(arr) = closes.as_array() {
+                for x in arr.iter().rev() {
+                    if let Some(c) = x.as_f64() {
+                        if c.is_finite() {
+                            q.price = Some(c);
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Ok(q)
 }
 
 // ---------------------------------------------------------------------------
@@ -856,10 +941,41 @@ fn run_fetch(ticker: &str, preset: PeriodPreset) -> AnalysisBundle {
     };
     match fetch_quote(ticker) {
         Ok(q) => bundle.quote = q,
-        Err(e) => bundle.error = Some(format!("報價擷取失敗：{}", e)),
+        Err(e) => {
+            bundle.error = Some(format!("報價擷取失敗：{}", e));
+        }
     }
     match fetch_chart(ticker, preset.yahoo_range(), preset.interval()) {
         Ok(bars) if !bars.is_empty() => {
+            // 用 K 線補齊仍缺的報價欄位
+            if let Some(last) = bars.last() {
+                if bundle.quote.price.is_none() {
+                    bundle.quote.price = Some(last.close);
+                }
+                if bundle.quote.volume.is_none() && last.volume > 0.0 {
+                    bundle.quote.volume = Some(last.volume);
+                }
+                if bundle.quote.name.is_empty() {
+                    bundle.quote.name = ticker.to_string();
+                }
+            }
+            if bundle.quote.avg_volume.is_none() {
+                let avg = bars.iter().map(|b| b.volume).sum::<f64>() / bars.len() as f64;
+                bundle.quote.avg_volume = Some(avg);
+            }
+            if bundle.quote.fifty_two_high.is_none() {
+                bundle.quote.fifty_two_high = bars.iter().map(|b| b.high).fold(None, |a, b| {
+                    Some(a.map_or(b, |x: f64| x.max(b)))
+                });
+            }
+            if bundle.quote.fifty_two_low.is_none() {
+                bundle.quote.fifty_two_low = bars.iter().map(|b| b.low).fold(None, |a, b| {
+                    Some(a.map_or(b, |x: f64| x.min(b)))
+                });
+            }
+            if bundle.quote.prev_close.is_none() && bars.len() >= 2 {
+                bundle.quote.prev_close = Some(bars[bars.len() - 2].close);
+            }
             bundle.bars = bars;
             bundle.metrics = compute_metrics(&bundle.bars, &bundle.quote);
             let (s, r, h, p, q) = build_analysis(&bundle.metrics, &bundle.quote);
