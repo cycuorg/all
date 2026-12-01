@@ -1460,6 +1460,256 @@ fn plot_sma_with_dates(ui: &mut egui::Ui, bars: &[PriceBar], height: f32) {
 }
 
 // ---------------------------------------------------------------------------
+/// 依所選時段的 SMA20、股價、支撐、成交量、RSI、K 線曲線做綜合數據分析
+fn curve_analysis(bars: &[PriceBar], m: &ComputedMetrics) -> (Vec<String>, Vec<String>) {
+    let mut analysis = Vec::new();
+    let mut actions = Vec::new();
+    if bars.len() < 5 {
+        analysis.push("K 線樣本過少，無法進行可靠曲線分析。".into());
+        return (analysis, actions);
+    }
+
+    let n = bars.len();
+    let last = &bars[n - 1];
+    let prev = if n >= 2 { Some(&bars[n - 2]) } else { None };
+    let closes: Vec<f64> = bars.iter().map(|b| b.close).collect();
+    let volumes: Vec<f64> = bars.iter().map(|b| b.volume).collect();
+
+    // —— 1. 股價 vs SMA20 ——
+    let sma20 = m.sma20;
+    if let Some(s20) = sma20 {
+        let dist_pct = (last.close / s20 - 1.0) * 100.0;
+        let above = last.close > s20;
+        analysis.push(format!(
+            "【股價 vs SMA20】最新收盤 {:.2}，SMA20≈{:.2}，距離約 {:+.1}%（{}）。",
+            last.close,
+            s20,
+            dist_pct,
+            if above { "站上均線" } else { "跌破／低於均線" }
+        ));
+        // SMA20 斜率（近 5 根）
+        if n >= 25 {
+            let s_now: f64 = closes[n - 20..n].iter().sum::<f64>() / 20.0;
+            let s_prev: f64 = closes[n - 25..n - 5].iter().sum::<f64>() / 20.0;
+            let slope_pct = (s_now / s_prev - 1.0) * 100.0;
+            analysis.push(format!(
+                "SMA20 近端斜率約 {:+.2}%：{}",
+                slope_pct,
+                if slope_pct > 1.0 {
+                    "均線向上，短線動能偏多"
+                } else if slope_pct < -1.0 {
+                    "均線向下，短線動能偏弱"
+                } else {
+                    "均線走平，整理為主"
+                }
+            ));
+            if above && slope_pct > 0.5 {
+                actions.push("股價站上且 SMA20 向上：可考慮在回測均線附近分批承接，設停損於均線下方。".into());
+            } else if !above && slope_pct < -0.5 {
+                actions.push("股價低於且 SMA20 向下：優先觀望或減碼，等待站回均線並放量再評估進場。".into());
+            } else if above && slope_pct < -0.3 {
+                actions.push("股價仍在均線上但均線轉弱：宜縮短持倉或降低加碼節奏，嚴防跌破。".into());
+            } else if !above && slope_pct > 0.3 {
+                actions.push("均線已轉上但股價尚未站穩：可小比例試探，確認站上並守穩後再加碼。".into());
+            }
+        }
+    } else {
+        analysis.push("【股價 vs SMA20】樣本不足 20 根，無法計算 SMA20。".into());
+    }
+
+    // —— 2. 支撐／壓力（區間與近端擺動） ——
+    if let (Some(lo), Some(hi)) = (m.low, m.high) {
+        let range = hi - lo;
+        let pos = if range > 0.0 {
+            (last.close - lo) / range
+        } else {
+            0.5
+        };
+        analysis.push(format!(
+            "【支撐／壓力】所選時段低 {:.2}／高 {:.2}；現價位於區間約 {:.0}% 位置。",
+            lo,
+            hi,
+            pos * 100.0
+        ));
+        // 近 10～20 根的局部支撐（最低收盤／最低價）
+        let look = n.min(20).max(5);
+        let recent = &bars[n - look..];
+        let local_low = recent.iter().map(|b| b.low).fold(f64::INFINITY, f64::min);
+        let local_high = recent.iter().map(|b| b.high).fold(f64::NEG_INFINITY, f64::max);
+        analysis.push(format!(
+            "近 {} 根局部低 {:.2}／高 {:.2}；現價相對局部低約 {:+.1}%。",
+            look,
+            local_low,
+            local_high,
+            if local_low > 0.0 {
+                (last.close / local_low - 1.0) * 100.0
+            } else {
+                0.0
+            }
+        ));
+        if pos < 0.25 {
+            actions.push(format!(
+                "現價靠近所選時段支撐區（約 {:.2}）：若量縮止跌，可規劃小比例布局；跌破則暫停。",
+                lo
+            ));
+        } else if pos > 0.80 {
+            actions.push(format!(
+                "現價靠近所選時段壓力區（約 {:.2}）：追高風險高，宜等回檔或有效突破放量再跟。",
+                hi
+            ));
+        } else {
+            actions.push("現價位於區間中段：以均線與量能為進出依據，避免在無事件時大幅加減碼。".into());
+        }
+    }
+
+    // —— 3. 成交量曲線 ——
+    if let Some(vs) = m.volume_vs_avg {
+        analysis.push(format!(
+            "【成交量】末日量相對區間均量約 {:.0}%：{}",
+            vs * 100.0,
+            if vs < 0.65 {
+                "明顯縮量"
+            } else if vs > 1.4 {
+                "明顯放量"
+            } else {
+                "量能大致正常"
+            }
+        ));
+    }
+    if n >= 10 {
+        let recent_vol: f64 = volumes[n - 5..].iter().sum::<f64>() / 5.0;
+        let earlier_vol: f64 = volumes[n - 10..n - 5].iter().sum::<f64>() / 5.0;
+        if earlier_vol > 0.0 {
+            let vol_chg = (recent_vol / earlier_vol - 1.0) * 100.0;
+            analysis.push(format!(
+                "近 5 日均量相對前 5 日約 {:+.0}%：{}",
+                vol_chg,
+                if vol_chg > 30.0 {
+                    "量能放大，需分辨突破或出貨"
+                } else if vol_chg < -25.0 {
+                    "量能萎縮，觀望情緒濃"
+                } else {
+                    "量能變化不大"
+                }
+            ));
+        }
+        // 價漲量增／價跌量增
+        if let Some(p) = prev {
+            let price_up = last.close > p.close;
+            let vol_up = last.volume > p.volume * 1.15;
+            if price_up && vol_up {
+                analysis.push("末日價漲且放量：短線偏多訊號，仍需看是否突破關鍵壓力。".into());
+                actions.push("價漲量增：若同時站上 SMA20，可偏多操作；設好停損，避免一次重倉。".into());
+            } else if !price_up && vol_up {
+                analysis.push("末日價跌且放量：短線偏空訊號，留意支撐是否失守。".into());
+                actions.push("價跌量增：優先防守，減碼或觀望；等縮量止跌再考慮回補。".into());
+            } else if price_up && !vol_up {
+                analysis.push("末日價漲但量能未配合：反彈力道可能不足，宜謹慎。".into());
+            }
+        }
+    }
+
+    // —— 4. RSI ——
+    if let Some(rsi) = m.rsi14 {
+        analysis.push(format!(
+            "【RSI(14)】≈{:.1}：{}",
+            rsi,
+            if rsi < 30.0 {
+                "超賣區，反彈機率上升"
+            } else if rsi < 40.0 {
+                "偏弱，接近超賣"
+            } else if rsi > 70.0 {
+                "超買區，回檔風險升高"
+            } else if rsi > 60.0 {
+                "偏強，接近超買"
+            } else {
+                "中性區間"
+            }
+        ));
+        if rsi < 32.0 {
+            actions.push("RSI 進入超賣：可規劃「觀察性」小部位，嚴格停損；勿一次重押。".into());
+        } else if rsi > 72.0 {
+            actions.push("RSI 進入超買：不宜追高加碼；已有部位可考慮分批減碼或提高停利。".into());
+        }
+    }
+
+    // —— 5. K 線型態（近 1～3 根） ——
+    analysis.push(format!(
+        "【K 線】最新：開 {:.2} 高 {:.2} 低 {:.2} 收 {:.2}（實體 {:.2}）。",
+        last.open,
+        last.high,
+        last.low,
+        last.close,
+        (last.close - last.open).abs()
+    ));
+    let body = (last.close - last.open).abs();
+    let range = (last.high - last.low).max(1e-9);
+    let upper_shadow = last.high - last.close.max(last.open);
+    let lower_shadow = last.close.min(last.open) - last.low;
+    if body / range < 0.15 && upper_shadow > body * 1.5 && lower_shadow > body * 1.5 {
+        analysis.push("近一根近似十字／紡錘：多空猶豫，方向待量能確認。".into());
+        actions.push("十字線後宜等下一根方向與量能再決策，避免猜底／猜頂。".into());
+    } else if last.close > last.open && lower_shadow > body * 1.8 {
+        analysis.push("長下影陽線：低位買盤較積極，短線有止跌意味。".into());
+    } else if last.close < last.open && upper_shadow > body * 1.8 {
+        analysis.push("長上影陰線：高位賣壓較重，短線追高風險大。".into());
+    }
+    // 簡單吞沒
+    if let Some(p) = prev {
+        let bull_engulf = last.close > last.open
+            && p.close < p.open
+            && last.close >= p.open
+            && last.open <= p.close;
+        let bear_engulf = last.close < last.open
+            && p.close > p.open
+            && last.close <= p.open
+            && last.open >= p.close;
+        if bull_engulf {
+            analysis.push("出現陽包陰（看漲吞沒）型態：短線反轉訊號，需量能配合確認。".into());
+            actions.push("看漲吞沒：若同時量增且站回 SMA20，可小比例試多；停損放在吞沒低點下。".into());
+        } else if bear_engulf {
+            analysis.push("出現陰包陽（看跌吞沒）型態：短線轉弱訊號，需提高警戒。".into());
+            actions.push("看跌吞沒：宜減碼或觀望，等待結構重新轉強再進場。".into());
+        }
+    }
+    // 近 5 根高低點結構
+    if n >= 6 {
+        let recent5 = &bars[n - 5..];
+        let hh = recent5.windows(2).all(|w| w[1].high >= w[0].high * 0.998);
+        let ll = recent5.windows(2).all(|w| w[1].low <= w[0].low * 1.002);
+        let hl = recent5.windows(2).filter(|w| w[1].low > w[0].low).count() >= 3;
+        let lh = recent5.windows(2).filter(|w| w[1].high < w[0].high).count() >= 3;
+        if hh && hl {
+            analysis.push("近 5 根大致抬高高點與低點：短線上升結構較完整。".into());
+        } else if ll && lh {
+            analysis.push("近 5 根大致降低高點與低點：短線下降結構較明顯。".into());
+        } else {
+            analysis.push("近 5 根高低點交錯：短線整理／震盪結構。".into());
+        }
+    }
+
+    // —— 6. 綜合趨勢偏誤 ——
+    analysis.push(format!("【綜合趨勢】計算指標判定：{}。", m.trend_bias));
+    if m.above_sma20 == Some(true) && m.above_sma50 == Some(true) {
+        actions.push("多頭均線排列：趨勢偏多，回檔至 SMA20／50 附近為較佳加碼參考，而非追日間高點。".into());
+    } else if m.above_sma20 == Some(false) && m.above_sma50 == Some(false) {
+        actions.push("空頭／弱勢結構：以觀望或輕倉為主，等待站回關鍵均線並放量確認後再提高部位。".into());
+    }
+
+    // 去重並限制建議數量
+    actions.sort();
+    actions.dedup();
+    if actions.len() > 6 {
+        actions.truncate(6);
+    }
+    if actions.is_empty() {
+        actions.push("目前訊號混雜：建議以既有部位為主，新增資金採小比例、分批，並嚴格執行停損。".into());
+    }
+
+    (analysis, actions)
+}
+
+// ---------------------------------------------------------------------------
 #[derive(PartialEq, Clone, Copy)]
 enum Tab {
     Fetch,
@@ -1821,6 +2071,27 @@ impl App {
         }
         if let (Some(lo), Some(hi)) = (b.metrics.low, b.metrics.high) {
             self.body(ui, &format!("區間最低 {:.2} ／ 最高 {:.2}", lo, hi));
+        }
+
+        // —— 數據分析（依所選時段曲線） ——
+        ui.add_space(10.0);
+        self.h(ui, "數據分析");
+        self.body(
+            ui,
+            "依所選時段之股價、SMA20、支撐／壓力、成交量、RSI 與 K 線曲線綜合判讀，並給出行動建議。僅供研究，不構成投資建議。",
+        );
+        let (analysis, actions) = curve_analysis(&b.bars, &b.metrics);
+        self.sub(ui, "曲線判讀");
+        for (i, a) in analysis.iter().enumerate() {
+            self.body(ui, &format!("{}. {}", i + 1, a));
+        }
+        self.sub(ui, "分析後行動建議");
+        for (i, a) in actions.iter().enumerate() {
+            ui.label(
+                RichText::new(format!("{}. {}", i + 1, a))
+                    .size(self.s(13.5))
+                    .color(Color32::from_rgb(20, 80, 50)),
+            );
         }
     }
 

@@ -18,6 +18,14 @@
 
 
 
+
+
+
+
+
+
+
+
 <p>all: <a href="https://cycu.org/all">https://cycu.org/all</a> (包羅萬象)</p>
 <p>health: <a href="https://cycu.org/health">https://cycu.org/health</a> (健康)</p>
 <p>recipes: <a href="https://cycu.org/recipes">https://cycu.org/recipes</a> (食譜)</p>
@@ -29,6 +37,14 @@
 <p>art: <a href="https://cycu.org/art">https://cycu.org/art</a> (藝術)</p>
 <p>易經: <a href="https://cycu.org/change">https://cycu.org/change</a> (易經)</p>
 <h1>啟動</h1>
+
+
+
+
+
+
+
+
 
 
 
@@ -395,6 +411,14 @@ EXIT
 
 
 
+
+
+
+
+
+
+
+
 <p>[[乾]]</p>
 <p>[[111011]]</p>
 <p class="gua-status" id="gua_status"><br></p>
@@ -527,6 +551,14 @@ EXIT
 })();
 </script>
 <h2>GOOG</h2>
+
+
+
+
+
+
+
+
 
 
 
@@ -2004,7 +2036,15 @@ EXIT
 <li>各情境下 GOOG 的長期每股內在價值。</li>
 </ol>
 <h3>GOOG_分析</h3>
+
+
+
+
+
+
+
 <p><a href="/downloads/GOOG_stock_analysis.7z">GOOG_stock_analysis.7z</a></p>
+<p><a href="/downloads/tw_us_stock_analysis.7z">tw_us_stock_analysis.7z</a></p>
 <!-- MathJax Configuration -->
 <script>
     window.MathJax = {
@@ -2604,6 +2644,14 @@ EXIT
 
 
 
+
+
+
+
+
+
+
+
 <p>將以下 html 放入頁面標題下方，就可用來 render LaTeX markdown 格式的數學 Equations。</p>
 <pre class="brush:html;auto-links:false;toolbar:false" contenteditable="false">    &lt;!-- MathJax Configuration --&gt;
     &lt;script&gt;
@@ -2624,11 +2672,112 @@ EXIT
     src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js"&gt;
     &lt;/script&gt;</pre>
 <p><br></p>
+<h1>股票分析</h1>
+
+
+<p>以科學與數據分析的角度評估股票買賣時機，市場主要結合基本面（價值評估）、技術面（統計與動能）與籌碼／市場微結構（資金流向）三大維度的客觀數據，透過統計模型或量化規則尋找具備正期望值的交易訊號。</p>
+<p>一、 常用數據來源（輸入變數）</p>
+<p>在進行數據分析前，通常會彙整以下四類結構化與非結構化數據：</p>
+<p style="padding-left: 30px;">• 價量數據（OHLCV）：包含開盤價（Open）、最高價（High）、最低價（Low）、收盤價（Close）與成交量（Volume），是所有時間序列與技術模型的基礎。</p>
+<p style="padding-left: 30px;">• 財務報表數據：包含損益表（營收、毛利率、EPS）、資產負債表（負債比、流動比、淨值）與現金流量表（自由現金流），用來衡量企業內在價值。</p>
+<p style="padding-left: 30px;">• 籌碼與微結構數據：台股特有的三大法人買賣超、融資融券餘額、大戶持股比例（如集保戶股權分散表），以及盤口委託簿（Order Book）的買賣掛單深度。</p>
+<p style="padding-left: 30px;">• 總體經濟與情緒數據：利率水準、通膨率、殖利率曲線，以及透過自然語言處理（NLP）分析財報電話會議或新聞的情緒分數。</p>
+<p>二、 科學數據分析的四大核心方法</p>
+<table border="1" cellpadding="8" cellspacing="0" style="border-collapse: collapse; width: 100%; text-align: left;">
+<thead>
+<tr style="background-color: #f2f2f2;">
+<th>分析流派</th>
+<th>核心原理與統計工具</th>
+<th>常見買賣判讀依據</th>
+<th>適用週期</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>基本面量化（估值模型）</strong></td>
+<td>透過財務比率與現金流折現模型（DCF），計算股票的內在價值與安全邊際。</td>
+<td>本益比（PE）、股價淨值比（PB）處於歷史低檔區間，且 ROE（股東權益報酬率）維持高檔時買進；估值過高且獲利成長趨緩時賣出。</td>
+<td>中長線（數季至數年）</td>
+</tr>
+<tr>
+<td><strong>技術面與時間序列分析</strong></td>
+<td>利用移動平均、標準差與動能指標，捕捉價格趨勢延續（動能）或過度偏離後的回歸（均值回歸）。</td>
+<td>均線（MA）多頭排列配合量增買進；布林通道（Bollinger Bands）或 RSI 進入統計極端值（如超過2個標準差）時進行逆勢減碼。</td>
+<td>短線至波段（數日至數月）</td>
+</tr>
+<tr>
+<td><strong>多因子模型（Multi-Factor）</strong></td>
+<td>源自學術界（如 Fama-French 模型），透過迴歸分析找出長期能帶來超額報酬（Alpha）的股票特徵。</td>
+<td>綜合評估價值、動能、品質、低波動、規模等因子得分。買進綜合評分排名前 10% 的標的，賣出評分跌破門檻的標的。</td>
+<td>中長線（每月或每季再平衡）</td>
+</tr>
+<tr>
+<td><strong>機器學習與統計套利</strong></td>
+<td>運用隨機森林、XGBoost 或神經網路挖掘非線性特徵，或透過協整檢定（Cointegration）尋找關聯股價差。</td>
+<td>預測未來 N 日上漲機率高於設定閾值（如 &gt; 60%）時買進；或兩檔高度相關股票的價差偏離歷史常態時，買低賣高進行配對交易。</td>
+<td>極短線至波段（毫秒至數週）</td>
+</tr>
+</tbody>
+</table>
+<p>三、 科學化決策的標準驗證流程</p>
+<p>單純看到指標訊號並不足以構成科學決策，實務上必須經過嚴謹的統計驗證：</p>
+<ol>
+<li>特徵工程與訊號定義：將原始數據轉化為可量化的進出場條件，例如「20日均線向上突破60日均線，且當日成交量大於20日均量1.5倍」。</li>
+<li>歷史回測（Backtesting）：將規則套入過去 5 至 10 年的歷史數據中模擬交易，並必須計入手續費、證交稅與滑價（Slippage）成本。</li>
+<li>風險與績效指標評估：不只看總報酬率，更重視夏普比率（Sharpe Ratio，衡量每單位風險帶來的超額報酬）、最大回落（Maximum Drawdown，歷史最大虧損幅度）與勝率／賺賠比。</li>
+<li>樣本外測試（Out-of-Sample Testing）：保留一部分未參與模型訓練的近期數據進行盲測，避免模型陷入「過度擬合（Overfitting，即只在過去有效、未來失靈）」的陷阱。 如果你想進一步深入了解，我可以為你： 示範如何用具體財務與技術指標，建立一套簡單的量化選股清單說明台股特有的籌碼數據（如三大法人、集保大戶比例）該如何解讀解釋評估策略好壞的關鍵統計指標（如夏普比率與最大回落）</li>
+</ol>
+<h2>價量數據</h2>
+<p>OHLCV 是金融市場與量化分析中最基礎的價量時間序列數據，由五個英文單字的首字母縮寫組成，用來完整記錄一檔股票在「特定時間週期（如 1 分鐘、1 天、1 週）」內的交易全貌。</p>
+<p>OHLCV 的五個組成項目</p>
+<table border="1" cellpadding="8" cellspacing="0" style="border-collapse: collapse; width: 100%; text-align: left;">
+<thead>
+<tr style="background-color: #f2f2f2;">
+<th>縮寫</th>
+<th>英文全名</th>
+<th>中文名稱</th>
+<th>數據意義與市場解讀</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>O</strong></td>
+<td><strong>Open</strong></td>
+<td><strong>開盤價</strong></td>
+<td>該時間週期內第一筆成交的價格，反映市場開盤初期的買賣力道與隔夜消息消化結果。</td>
+</tr>
+<tr>
+<td><strong>H</strong></td>
+<td><strong>High</strong></td>
+<td><strong>最高價</strong></td>
+<td>該時間週期內成交的最高價格，代表買方力道能推升的極限，也是上方的短期壓力區。</td>
+</tr>
+<tr>
+<td><strong>L</strong></td>
+<td><strong>Low</strong></td>
+<td><strong>最低價</strong></td>
+<td>該時間週期內成交的最低價格，代表賣方力道能壓低的極限，也是下方的短期支撐區。</td>
+</tr>
+<tr>
+<td><strong>C</strong></td>
+<td><strong>Close</strong></td>
+<td><strong>收盤價</strong></td>
+<td>該時間週期內最後一筆成交的價格，是多空雙方激戰後的最終共識，也是最多技術指標（如均線、KD）的計算基準。</td>
+</tr>
+<tr>
+<td><strong>V</strong></td>
+<td><strong>Volume</strong></td>
+<td><strong>成交量</strong></td>
+<td>該時間週期內總共成交的股數或張數，用來衡量市場交易熱度與價格變動的「可信度」（俗稱有量才有價）。</td>
+</tr>
+</tbody>
+</table>
+<p>實務應用與延伸概念</p>
+<p>• 與 K 線的關係：O、H、L、C 四個價格直接構成 K 線（O 與 C 畫出實體，H 與 L 畫出上下影線），而 V 則是繪製在 K 線圖下方的成交量柱狀圖。</p>
+<p>• 還原價（Adjusted OHLC）：在進行長期數據分析或回測時，除權息或股票分割會讓價格出現人為跳空。專業分析通常會使用「還原開高低收（Adjusted OHLC）」，將配股配息的價值加回歷史股價中，才能算出真實的投資報酬率。</p>
+<p>• 衍生指標基礎：幾乎所有技術指標都是由 OHLCV 透過數學公式推導出來的，例如移動平均線（MA）主要使用 C（收盤價），而計算波動度的 ATR（真實波動幅度均值） 則需要同時用到 H、L、C 三個數據。</p>
+<p><br></p>
 <h1>Prog</h1>
-
-
-
-
 
 <p>此頁面的程式需要 static/robot.py 以及 change.py，robot.py 可用於機器人行走模擬，而 change.py 則用來處理易經卦圖的繪製。</p>
 <p>robot.py 模擬所需的<a href="https://github.com/aroberge/reeborg/tree/master/src/images">圖像</a>取自 reeborg 機器人模擬程式，位於 images/reeborg 目錄中的 images。</p>
