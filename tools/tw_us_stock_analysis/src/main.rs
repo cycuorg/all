@@ -1,14 +1,14 @@
-//! 美股／台股公開數據分析 GUI（架構延續 GOOG 中孚→晉分析套件）
+//! 美股／台股公開數據分析 GUI
 //! - 美股／台股分頁；前十大熱門股下拉選單；可自填代號
 //! - 可選分析時段、Yahoo 公開數據擷取、指標計算與圖表
 //! - 圖表 X 軸年月日；滑鼠懸停顯示該日股價／成交量
-//! - 專業面、定期定額、各季建議；GOOG 另附卦象框架
+//! - 專業面、定期定額、各季出手建議；依所選時段與個股即時卜卦之卦象框架
 //! 僅供研究教育，不構成投資建議。
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use anyhow::{Context, Result};
-use chrono::Utc;
+use chrono::{Datelike, Timelike, Utc};
 use eframe::egui::{self, Color32, FontData, FontDefinitions, FontFamily, RichText, ScrollArea};
 use egui_plot::{Bar, BarChart, Line, Plot, PlotPoints, Points};
 use serde_json::Value;
@@ -148,6 +148,195 @@ fn normalize_ticker(raw: &str, market: Market) -> String {
                 format!("{}.TW", t.trim_end_matches(".TW"))
             }
         }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 易經卜卦（依所選個股＋時段即時起卦）
+// 以梅花易數變體：代號字元和＋時段序＋日期成數，定上下卦與動爻
+// ---------------------------------------------------------------------------
+const TRIGRAMS: [(&str, &str); 8] = [
+    ("乾", "天"),
+    ("兌", "澤"),
+    ("離", "火"),
+    ("震", "雷"),
+    ("巽", "風"),
+    ("坎", "水"),
+    ("艮", "山"),
+    ("坤", "地"),
+];
+
+/// 64 卦名稱（上卦 0-7 × 下卦 0-7）
+const HEX_NAMES: [[&str; 8]; 8] = [
+    // 上乾
+    ["乾為天", "天澤履", "天火同人", "天雷無妄", "天風姤", "天水訟", "天山遁", "天地否"],
+    // 上兌
+    ["澤天夬", "兌為澤", "澤火革", "澤雷隨", "澤風大過", "澤水困", "澤山咸", "澤地萃"],
+    // 上離
+    ["火天大有", "火澤睽", "離為火", "火雷噬嗑", "火風鼎", "火水未濟", "火山旅", "火地晉"],
+    // 上震
+    ["雷天大壯", "雷澤歸妹", "雷火豐", "震為雷", "雷風恆", "雷水解", "雷山小過", "雷地豫"],
+    // 上巽
+    ["風天小畜", "風澤中孚", "風火家人", "風雷益", "巽為風", "風水渙", "風山漸", "風地觀"],
+    // 上坎
+    ["水天需", "水澤節", "水火既濟", "水雷屯", "水風井", "坎為水", "水山蹇", "水地比"],
+    // 上艮
+    ["山天大畜", "山澤損", "山火賁", "山雷頤", "山風蠱", "山水蒙", "艮為山", "山地剝"],
+    // 上坤
+    ["地天泰", "地澤臨", "地火明夷", "地雷復", "地風升", "地水師", "地山謙", "坤為地"],
+];
+
+/// 各卦投資節奏關鍵詞
+fn hex_theme(upper: usize, lower: usize) -> &'static str {
+    match (upper, lower) {
+        (0, 0) => "強勢進取，宜有節度",
+        (4, 1) => "中孚：先守信驗證，再求進展",
+        (2, 7) => "晉：逐步顯現、順勢推進",
+        (7, 0) => "泰：通達順暢，仍須防過",
+        (0, 7) => "否：閉塞待變，不宜強為",
+        (5, 5) => "坎：險中求進，嚴控風險",
+        (3, 3) => "震：動中有機，防衝動",
+        (6, 6) => "艮：止而守成，待機而動",
+        (1, 1) => "兌：和悅溝通，留意變革",
+        (2, 2) => "離：明察附麗，防過熱",
+        (4, 4) => "巽：順入漸進，忌急躁",
+        (7, 7) => "坤：厚德載物，穩健累積",
+        (5, 2) => "既濟：已成之局，防盛極轉衰",
+        (2, 5) => "未濟：未竟之事，耐心完成",
+        (6, 0) => "大畜：厚積蓄勢，等待時機",
+        (0, 6) => "遁：適時退守，保全實力",
+        _ => "審時度勢，先驗證再行動",
+    }
+}
+
+fn divination_seed(ticker: &str, preset: PeriodPreset) -> u64 {
+    let mut h: u64 = 0xcbf29ce484222325;
+    for b in ticker.bytes() {
+        h ^= b as u64;
+        h = h.wrapping_mul(0x100000001b3);
+    }
+    let p = match preset {
+        PeriodPreset::M1 => 1u64,
+        PeriodPreset::M3 => 3,
+        PeriodPreset::M6 => 6,
+        PeriodPreset::Y1 => 12,
+        PeriodPreset::Y2 => 24,
+        PeriodPreset::Y5 => 60,
+    };
+    h ^= p;
+    h = h.wrapping_mul(0x100000001b3);
+    let now = Utc::now();
+    h ^= now.year() as u64;
+    h = h.wrapping_mul(0x100000001b3);
+    h ^= now.ordinal() as u64;
+    h = h.wrapping_mul(0x100000001b3);
+    h ^= now.hour() as u64;
+    h
+}
+
+struct GuaResult {
+    #[allow(dead_code)]
+    upper: usize,
+    #[allow(dead_code)]
+    lower: usize,
+    changing: usize, // 1..=6
+    name: String,
+    changed_name: String,
+    theme: String,
+    notes: Vec<String>,
+}
+
+fn perform_divination(ticker: &str, preset: PeriodPreset, m: &ComputedMetrics) -> GuaResult {
+    let seed = divination_seed(ticker, preset);
+    let upper = (seed % 8) as usize;
+    let lower = ((seed / 8) % 8) as usize;
+    let changing = (((seed / 64) % 6) as usize) + 1; // 1-6
+
+    let name = HEX_NAMES[upper][lower].to_string();
+    let theme = hex_theme(upper, lower).to_string();
+
+    // 變卦：動爻所在卦略作變化
+    let mut new_upper = upper;
+    let mut new_lower = lower;
+    if changing <= 3 {
+        new_lower = (lower + 1 + (changing % 2)) % 8;
+    } else {
+        new_upper = (upper + 1 + (changing % 2)) % 8;
+    }
+    let changed_name = HEX_NAMES[new_upper][new_lower].to_string();
+
+    let mut notes = Vec::new();
+    notes.push(format!(
+        "【即時起卦】所選時段：{}｜代號：{}｜起卦時點：{}",
+        preset.label(),
+        ticker,
+        Utc::now().format("%Y-%m-%d %H:%M UTC")
+    ));
+    notes.push(format!(
+        "本卦：{}（上{}{}・下{}{}）｜動爻：第 {} 爻｜之卦：{}",
+        name,
+        TRIGRAMS[upper].0,
+        TRIGRAMS[upper].1,
+        TRIGRAMS[lower].0,
+        TRIGRAMS[lower].1,
+        changing,
+        changed_name
+    ));
+    notes.push(format!("卦象主題：{}", theme));
+
+    // 依數據微調卦象解讀
+    if m.above_sma50 == Some(false) {
+        notes.push(
+            "技術面尚未站穩中期均線：本卦偏「待驗證／待認同」階段，宜先觀察再加大部位。".into(),
+        );
+    } else if m.above_sma20 == Some(true) && m.above_sma50 == Some(true) {
+        notes.push(
+            "均線結構偏多：較近「進展／顯現」之象，可依節奏分批，仍忌一次重押。".into(),
+        );
+    } else {
+        notes.push(
+            "均線交雜整理：對應「先守信、再求進」；等關鍵均線方向明確後提高部位。".into(),
+        );
+    }
+    if let Some(rsi) = m.rsi14 {
+        if rsi < 35.0 {
+            notes.push(format!(
+                "RSI≈{:.0} 偏弱：動爻提示「低位累積」較符合卦意，但仍需量能與基本面配合。",
+                rsi
+            ));
+        } else if rsi > 70.0 {
+            notes.push(format!(
+                "RSI≈{:.0} 偏強：之卦提醒防過熱，不宜在此位置突然加大定額。",
+                rsi
+            ));
+        }
+    }
+    if let Some(r) = m.period_return_pct {
+        if r < -15.0 {
+            notes.push(format!(
+                "所選時段報酬 {:+.1}%：回撤較深，卦象宜「厚積薄發」，定額優於追漲殺跌。",
+                r
+            ));
+        } else if r > 20.0 {
+            notes.push(format!(
+                "所選時段報酬 {:+.1}%：已有一段漲幅，之卦提醒「知止」與再平衡。",
+                r
+            ));
+        }
+    }
+    notes.push(
+        "原則：有信而後進，有據而後守，有盛而知止。卦象僅供研究教育框架，不構成投資建議。"
+            .into(),
+    );
+
+    GuaResult {
+        upper,
+        lower,
+        changing,
+        name,
+        changed_name,
+        theme,
+        notes,
     }
 }
 
@@ -580,22 +769,28 @@ fn compute_metrics(bars: &[PriceBar], quote: &QuoteInfo) -> ComputedMetrics {
     }
 }
 
-fn build_analysis(m: &ComputedMetrics, q: &QuoteInfo) -> (Vec<String>, Vec<String>, Vec<String>, Vec<String>, Vec<QuarterlyAdvice>) {
+fn build_analysis(
+    ticker: &str,
+    preset: PeriodPreset,
+    m: &ComputedMetrics,
+    q: &QuoteInfo,
+    gua: &GuaResult,
+) -> (Vec<String>, Vec<String>, Vec<String>, Vec<String>, Vec<QuarterlyAdvice>) {
     let mut sug = Vec::new();
     let mut risks = Vec::new();
-    let mut hex = Vec::new();
+    let mut hex = gua.notes.clone();
     let mut pro = Vec::new();
 
-    // —— 客觀建議 ——
+    // —— 客觀建議（依所選時段數據） ——
     if let Some(r) = m.period_return_pct {
         if r > 15.0 {
-            sug.push(format!("區間報酬 {:+.1}%：偏強。追價需量能與估值配合，避免一次重押。", r));
+            sug.push(format!("所選時段報酬 {:+.1}%：偏強。追價需量能與估值配合，避免一次重押。", r));
         } else if r > 0.0 {
-            sug.push(format!("區間報酬 {:+.1}%：溫和上漲，較適合分批而非追高。", r));
+            sug.push(format!("所選時段報酬 {:+.1}%：溫和上漲，較適合分批而非追高。", r));
         } else if r > -10.0 {
-            sug.push(format!("區間報酬 {:+.1}%：小幅回檔；基本面未惡化時可作觀察性布局參考。", r));
+            sug.push(format!("所選時段報酬 {:+.1}%：小幅回檔；基本面未惡化時可作觀察性布局參考。", r));
         } else {
-            risks.push(format!("區間報酬 {:+.1}%：回撤較深，不宜機械攤平，先確認支撐與財報。", r));
+            risks.push(format!("所選時段報酬 {:+.1}%：回撤較深，不宜機械攤平，先確認支撐與財報。", r));
         }
     }
     if let Some(rsi) = m.rsi14 {
@@ -621,33 +816,19 @@ fn build_analysis(m: &ComputedMetrics, q: &QuoteInfo) -> (Vec<String>, Vec<Strin
             risks.push(format!("區間最大回撤 {:.1}%，波動大，加碼節奏宜保守。", mdd));
         }
     }
-    if let Some(c) = m.last_close {
-        if (268.0..=278.0).contains(&c) {
-            sug.push("現價接近第一支撐觀察區 $270–275，觀察是否守穩與量能。".into());
-        }
-        if c < 263.0 {
-            risks.push("低於第二支撐觀察區 $263 附近，建議暫停加碼、重檢邏輯。".into());
-        }
-        if (290.0..=300.0).contains(&c) {
-            sug.push("接近壓力觀察區 $292–295；突破需放量，否則留意假突破。".into());
+    if let Some(c) = m.last_close.or(q.price) {
+        if let (Some(lo), Some(hi)) = (m.low, m.high) {
+            let mid = (lo + hi) / 2.0;
+            if c < mid * 0.92 {
+                sug.push(format!("現價 {:.2} 相對所選區間中位偏下，可作分批觀察參考。", c));
+            } else if c > mid * 1.08 {
+                risks.push(format!("現價 {:.2} 相對所選區間中位偏上，追高需更嚴謹的停損與部位控管。", c));
+            }
         }
     }
 
-    // —— 專業面 ——
-    pro.push(format!("趨勢偏向：{}", m.trend_bias));
-    if let Some(v) = m.volatility_ann_pct {
-        pro.push(format!(
-            "年化已實現波動約 {:.1}%：{}",
-            v,
-            if v > 35.0 {
-                "波動偏高，部位宜降或拉長加碼間隔"
-            } else if v < 18.0 {
-                "波動相對溫和"
-            } else {
-                "波動中等"
-            }
-        ));
-    }
+    // —— 專業面（通用） ——
+    pro.push(format!("分析標的：{}（{}）｜時段：{}", ticker, q.name, preset.label()));
     if let Some(r) = m.volume_vs_avg {
         pro.push(format!(
             "末日成交量相對區間均量約 {:.0}%：{}",
@@ -672,7 +853,7 @@ fn build_analysis(m: &ComputedMetrics, q: &QuoteInfo) -> (Vec<String>, Vec<Strin
             "本益比約 {:.1}：{}",
             pe,
             if pe > 35.0 {
-                "估值偏貴，更需成長與 FCF 驗證"
+                "估值偏貴，更需成長與現金流驗證"
             } else if pe < 18.0 {
                 "相對便宜，需排除結構性利空"
             } else {
@@ -681,58 +862,58 @@ fn build_analysis(m: &ComputedMetrics, q: &QuoteInfo) -> (Vec<String>, Vec<Strin
         ));
     }
     if let Some(mc) = q.market_cap {
-        pro.push(format!("市值約 {:.0} 億美元等級（{:.2}T）。", mc / 1e8, mc / 1e12));
+        if mc > 1e11 {
+            pro.push(format!("市值約 {:.2} 千億美元等級。", mc / 1e11));
+        } else {
+            pro.push(format!("市值約 {:.0} 億美元等級。", mc / 1e8));
+        }
     }
-    pro.push("專業檢查清單：① Search 變現 vs 查詢量 ② Cloud 營收與營業利益率 ③ CapEx／FCF ④ 折舊增速 ⑤ 增量 ROIC vs WACC。".into());
+    pro.push("專業檢查清單：① 營收／獲利成長是否可持續 ② 營業利益率與現金流 ③ 資本支出是否創造正向 ROIC ④ 同業估值與競爭格局 ⑤ 產業周期位置。".into());
     pro.push("價量配合：上漲放量、回檔縮量較健康；跌破支撐放量則優先防守。".into());
+    pro.push(format!(
+        "卦象對應：本卦「{}」→ 之卦「{}」（動爻第 {} 爻）。建議將「{}」作為部位節奏參考。",
+        gua.name, gua.changed_name, gua.changing, gua.theme
+    ));
 
-    // —— 卦象 ——
-    hex.push("本卦風澤中孚（初九、九二、六四、九五動）→ 之卦火地晉。".into());
-    hex.push("初九：穩根基，先確認搜尋／廣告獲利。".into());
-    hex.push("九二：Cloud／AI 獲客戶呼應則中長期偏正面。".into());
-    hex.push("六四：CapEx 須轉現金流；反彈但 FCF 未改善勿急追。".into());
-    hex.push("九五：生態系互帶才是「有孚攣如」。".into());
-    if m.above_sma50 == Some(false) {
-        hex.push("技術面偏中孚「待認同」，尚未全面進入晉。".into());
-    } else {
-        hex.push("均線改善時較近晉卦「逐步顯現」。".into());
-    }
+    risks.push("公開 API 有延遲；正式決策請核對公司 IR 與監管申報。".into());
+    risks.push("不構成投資建議；基本面與技術結構須每季重估。".into());
 
-    risks.push("公開 API 有延遲；正式決策請核對 Alphabet IR／SEC。".into());
-    risks.push("不構成投資建議；AI CapEx、FCF、Search 變現須每季重估。".into());
-
-    // —— 未來各季出手建議（依當前結構動態微調） ——
+    // —— 未來各季出手建議（依當前時間 + 數據 + 卦象動態生成） ——
     let weak = m.above_sma50 == Some(false) || m.above_sma20 == Some(false);
     let oversold = m.rsi14.map(|r| r < 35.0).unwrap_or(false);
     let strong = m.above_sma20 == Some(true) && m.above_sma50 == Some(true);
+    let theme_wait = gua.theme.contains("待") || gua.theme.contains("止") || gua.theme.contains("守") || gua.theme.contains("否") || gua.theme.contains("遁");
+    let theme_progress = gua.theme.contains("進") || gua.theme.contains("晉") || gua.theme.contains("顯") || gua.theme.contains("泰") || gua.theme.contains("升");
 
     let q1 = QuarterlyAdvice {
         quarter: "2026 Q4（約 12 月～2027/02）".into(),
-        stance: if weak {
+        stance: if weak || theme_wait {
             "觀察／試探布局".into()
-        } else {
+        } else if theme_progress {
             "分批建立".into()
-        },
-        actions: if weak {
-            vec![
-                "以 $270–275 支撐是否守穩為第一決策點；未守穩不提高部位。".into(),
-                if oversold {
-                    "RSI 偏低，可規劃「觀察性」小比例資金（如新增資金 15–25%），嚴格停損邏輯。".into()
-                } else {
-                    "結構仍弱時優先保留現金，等站回 20 日均線再動第一批。".into()
-                },
-                "同步追蹤 Q4 指引中的 CapEx 與 Cloud 利潤率表述。".into(),
-            ]
         } else {
-            vec![
-                "結構偏多時，回檔至 20 日均線附近可分批，而非追日間高點。".into(),
-                "第一批建議不超過新增資金 25–30%。".into(),
-            ]
+            "審慎分批".into()
+        },
+        actions: {
+            let mut a = Vec::new();
+            if weak {
+                a.push("以所選區間低點與 20 日均線是否守穩為第一決策點；未守穩不提高部位。".into());
+                if oversold {
+                    a.push("RSI 偏低，可規劃「觀察性」小比例資金（如新增資金 15–25%），嚴格停損邏輯。".into());
+                } else {
+                    a.push("結構仍弱時優先保留現金，等站回 20 日均線再動第一批。".into());
+                }
+            } else {
+                a.push("結構偏多時，回檔至 20 日均線附近可分批，而非追日間高點。".into());
+                a.push("第一批建議不超過新增資金 25–30%。".into());
+            }
+            a.push(format!("對齊本卦「{}」：本季以驗證為主，勿把信仰當加碼理由。", gua.name));
+            a
         },
         watch: vec![
             "成交量：反彈是否放量".into(),
-            "是否守住 $263–270 帶".into(),
-            "法說會對 2027 CapEx 的措辭".into(),
+            "關鍵均線（20／50 日）方向".into(),
+            "下一季財報／指引中的現金流與成長表述".into(),
         ],
     };
 
@@ -741,32 +922,36 @@ fn build_analysis(m: &ComputedMetrics, q: &QuoteInfo) -> (Vec<String>, Vec<Strin
         stance: "趨勢確認期".into(),
         actions: vec![
             if strong {
-                "若已站穩 50 日均線且突破 $295 附近，可考慮第二批（新增資金約 30–35%）。".into()
+                "若已站穩 50 日均線且量能配合，可考慮第二批（新增資金約 30–35%）。".into()
             } else {
-                "等待站回 $280–285 且量能配合，再執行第二批；否則維持核心、不加碼。".into()
+                "等待站回關鍵均線且量能配合，再執行第二批；否則維持核心、不加碼。".into()
             },
-            "核對 2026 全年／Q4 財報：FCF、折舊、Cloud 營業利益率。".into(),
-            "六四階段：若股價漲但 FCF 惡化，暫緩追價。".into(),
+            "核對最新財報：營收成長、營業利益率、自由現金流。".into(),
+            format!("之卦「{}」提示：若股價漲但基本面未改善，暫緩追價。", gua.changed_name),
         ],
         watch: vec![
-            "$292–295 壓力能否有效突破".into(),
-            "Search 廣告成長 vs 查詢量".into(),
-            "Cloud 積壓訂單轉化".into(),
+            "壓力區能否有效突破並站穩".into(),
+            "產業需求與同業資本支出數據".into(),
+            "估值是否偏離成長所能支撐".into(),
         ],
     };
 
     let q3 = QuarterlyAdvice {
         quarter: "2027 Q2（約 6～8 月）".into(),
-        stance: "晉卦進展檢視".into(),
+        stance: if theme_progress {
+            "進展檢視與加碼評估".into()
+        } else {
+            "結構再確認".into()
+        },
         actions: vec![
-            "若已站上 50／200 日均線帶（約 $315–335 觀察），可評估第三批或將核心轉「持有+再平衡」。".into(),
-            "檢視上半年增量 ROIC／FCF 是否跟上 CapEx；未跟上則降低新增比例。".into(),
+            "若已站上 50／200 日均線帶，可評估第三批或將核心轉「持有+再平衡」。".into(),
+            "檢視上半年增量 ROIC／FCF 是否跟上資本支出；未跟上則降低新增比例。".into(),
             "避免在財報前一日一次性重倉。".into(),
         ],
         watch: vec![
             "200 日均線方向與斜率".into(),
-            "AI Mode 變現相關管理層評論".into(),
-            "同業雲端資本支出與需求數據".into(),
+            "管理層對中長期成長的措辭".into(),
+            "同業競爭與需求數據".into(),
         ],
     };
 
@@ -774,26 +959,34 @@ fn build_analysis(m: &ComputedMetrics, q: &QuoteInfo) -> (Vec<String>, Vec<Strin
         quarter: "2027 Q3～Q4（約 9～12 月）".into(),
         stance: "成果與再配置".into(),
         actions: vec![
-            "以全年 FCF 與 ROIC 走勢決定：續抱核心、減碼或戰略性加碼。".into(),
-            "若情境偏「AI 成功但股東回報差」，降低權重、提高現金或對沖。".into(),
+            "以全年現金流與 ROIC 走勢決定：續抱核心、減碼或戰略性加碼。".into(),
+            "若情境偏「成長成功但股東回報差」，降低權重、提高現金或對沖。".into(),
             "定期定額者：此時檢視平均成本與目標權重，避免無限加碼。".into(),
+            format!("全年對照卦象節奏「{} → {}」：先累積、再確認、後知止。", gua.name, gua.changed_name),
         ],
         watch: vec![
             "全年 CapEx vs 營業現金流".into(),
-            "Search 市占與廣告商預算流向".into(),
+            "市占與產業預算流向".into(),
             "估值是否遠高於成長所能支撐".into(),
         ],
     };
 
     if sug.is_empty() {
-        sug.push("已完成區間計算；請結合專業面與各季建議綜合判斷。".into());
+        sug.push("已完成區間計算；請結合專業面、卦象與各季建議綜合判斷。".into());
     }
 
     (sug, risks, hex, pro, vec![q1, q2, q3, q4])
 }
 
 
-fn build_dca(m: &ComputedMetrics, q: &QuoteInfo, bars: &[PriceBar]) -> DcaAnalysis {
+fn build_dca(
+    ticker: &str,
+    preset: PeriodPreset,
+    m: &ComputedMetrics,
+    q: &QuoteInfo,
+    bars: &[PriceBar],
+    gua: &GuaResult,
+) -> DcaAnalysis {
     let mut findings = Vec::new();
     let mut recs: Vec<(String, String)> = Vec::new();
 
@@ -806,7 +999,7 @@ fn build_dca(m: &ComputedMetrics, q: &QuoteInfo, bars: &[PriceBar]) -> DcaAnalys
     // 模擬：若在區間內「等額買入」每個交易日／每根K，平均成本 vs 期末價
     let (sim_note, sim_edge) = if bars.len() >= 5 {
         let n = bars.len() as f64;
-        let unit = 1000.0; // 每期假設
+        let unit = 1000.0;
         let mut shares = 0.0;
         let mut cost = 0.0;
         for b in bars {
@@ -821,7 +1014,7 @@ fn build_dca(m: &ComputedMetrics, q: &QuoteInfo, bars: &[PriceBar]) -> DcaAnalys
         let pnl_pct = if avg > 0.0 { (end / avg - 1.0) * 100.0 } else { 0.0 };
         (
             format!(
-                "示意回測（非實盤）：若區間內對每一根K線投入固定金額，平均成本約 {:.2}，期末收盤 {:.2}，相對平均成本約 {:+.1}%（共約 {:.0} 期）。",
+                "示意回測（非實盤）：若所選時段內對每一根K線投入固定金額，平均成本約 {:.2}，期末收盤 {:.2}，相對平均成本約 {:+.1}%（共約 {:.0} 期）。",
                 avg, end, pnl_pct, n
             ),
             pnl_pct,
@@ -830,11 +1023,15 @@ fn build_dca(m: &ComputedMetrics, q: &QuoteInfo, bars: &[PriceBar]) -> DcaAnalys
         ("樣本不足，略過等額買入示意回測。".into(), 0.0)
     };
     findings.push(sim_note);
+    findings.push(format!(
+        "起卦對應：本卦「{}」→ 之卦「{}」（{}）。定額節奏建議對齊卦象主題。",
+        gua.name, gua.changed_name, gua.theme
+    ));
 
     if let Some(r) = ret {
         findings.push(format!(
-            "所選區間報酬約 {:+.1}%：定期定額在「先跌後漲」時較易降低平均成本；單邊急漲區間則後期買入成本偏高。",
-            r
+            "所選時段（{}）報酬約 {:+.1}%：定期定額在「先跌後漲」時較易降低平均成本；單邊急漲區間則後期買入成本偏高。",
+            preset.label(), r
         ));
     }
     if let Some(d) = mdd {
@@ -865,8 +1062,8 @@ fn build_dca(m: &ComputedMetrics, q: &QuoteInfo, bars: &[PriceBar]) -> DcaAnalys
     findings.push(format!("趨勢結構：{}。", m.trend_bias));
     if let Some(c) = last {
         findings.push(format!(
-            "參考現價／最新收盤約 {:.2}；與框架支撐 $270–275、壓力 $292–295 對照，可決定定額是「全額執行」或「減額／暫停加碼」。",
-            c
+            "參考現價／最新收盤約 {:.2}（{}）；建議以 SMA20／50 與所選時段高低作為定額節奏觀察，非預測目標價。",
+            c, ticker
         ));
     }
 
@@ -874,7 +1071,7 @@ fn build_dca(m: &ComputedMetrics, q: &QuoteInfo, bars: &[PriceBar]) -> DcaAnalys
     let mut score = 50i32;
     if let Some(d) = mdd {
         if d < -15.0 {
-            score += 10; // 有回撤，定額較有意義
+            score += 10;
         }
         if d < -25.0 {
             score += 5;
@@ -889,10 +1086,10 @@ fn build_dca(m: &ComputedMetrics, q: &QuoteInfo, bars: &[PriceBar]) -> DcaAnalys
         }
     }
     if m.above_sma50 == Some(false) && m.above_sma20 == Some(false) {
-        score += 5; // 偏弱結構下定額優於一把梭
+        score += 5;
     }
     if m.above_sma20 == Some(true) && m.above_sma50 == Some(true) && m.above_sma200 == Some(true) {
-        score -= 5; // 已多頭，定額仍可但勿加大單期
+        score -= 5;
     }
     if let Some(rs) = rsi {
         if rs > 70.0 {
@@ -908,40 +1105,47 @@ fn build_dca(m: &ComputedMetrics, q: &QuoteInfo, bars: &[PriceBar]) -> DcaAnalys
     if sim_edge < -10.0 {
         score -= 5;
     }
+    // 卦象微調
+    if gua.theme.contains("待") || gua.theme.contains("止") || gua.theme.contains("守") {
+        score += 3; // 偏等待時定額更合適
+    }
+    if gua.theme.contains("過熱") || gua.theme.contains("強勢") {
+        score -= 3;
+    }
     score = score.clamp(15, 90);
 
     let (verdict, suitability, pace) = if score >= 65 {
         (
             "適合以定期定額為主軸（搭配條件式暫停）".into(),
-            format!("綜合評分約 {}/100：所選區間的波動與回撤，使「分批買入」比單筆進場更合理。", score),
+            format!("綜合評分約 {}/100：所選時段的波動與回撤，使「分批買入」比單筆進場更合理。卦象「{}」亦支持持續累積。", score, gua.name),
             "建議維持固定週期與固定金額；僅在基本面惡化或跌破預設防守價時暫停，而不是因短線上漲就停扣。".into(),
         )
     } else if score >= 45 {
         (
             "可執行定期定額，但應降低單期金額或拉長間隔".into(),
-            format!("綜合評分約 {}/100：定額仍優於情緒化買賣，但目前位置或波動使「全額積極定額」的性價比一般。", score),
+            format!("綜合評分約 {}/100：定額仍優於情緒化買賣，但目前位置或波動使「全額積極定額」的性價比一般。對齊之卦「{}」。", score, gua.changed_name),
             "建議單期金額降為原計畫的 50–70%，或週期由每 10 天改為每 15–20 天，保留彈性資金。".into(),
         )
     } else {
         (
             "暫緩新增大額定期定額，先觀察結構".into(),
-            format!("綜合評分約 {}/100：偏強超買、或風險訊號較多時，新開／加大定額容易買在相對高位。", score),
+            format!("綜合評分約 {}/100：偏強超買、或風險訊號較多時，新開／加大定額容易買在相對高位。卦象提醒知止。", score),
             "已有定額可考慮「維持但不加碼」；新建計畫建議等 RSI 回落或站穩關鍵均線後再啟動。".into(),
         )
     };
 
     recs.push((
-        "採用固定金額、固定週期（例如每 10 日 $1,000）".into(),
-        "原因：所選區間若存在明顯回撤與中等以上波動，固定金額能在低價自動買入較多股數，降低「只敢在漲時買」的行為偏差。".into(),
+        "採用固定金額、固定週期（例如每 10 日固定金額）".into(),
+        format!("原因：所選時段若存在明顯回撤與中等以上波動，固定金額能在低價自動買入較多股數，降低「只敢在漲時買」的行為偏差。與本卦「{}」的累積節奏一致。", gua.name),
     ));
     recs.push((
         "設定暫停條件，而非無限加碼".into(),
-        "原因：客觀數據若出現「跌破第二支撐觀察區、或 FCF／Search 變現持續惡化」屬基本面風險，定額無法對沖企業價值惡化；暫停是風控而非擇時炫技。".into(),
+        "原因：客觀數據若出現「跌破關鍵均線支撐、或營運現金流持續惡化」屬基本面風險，定額無法對沖企業價值惡化；暫停是風控而非擇時炫技。".into(),
     ));
     if m.above_sma50 == Some(false) {
         recs.push((
             "結構偏弱階段：定額優於一次重押".into(),
-            "原因：目前未站上 50 日均線（或等價結構偏弱），單筆大額買入的時機風險高；定額把風險分散到多個時點，與中孚「先守信、再進展」一致。".into(),
+            "原因：目前未站上 50 日均線（或等價結構偏弱），單筆大額買入的時機風險高；定額把風險分散到多個時點，與卦象「先驗證再進展」一致。".into(),
         ));
     } else {
         recs.push((
@@ -953,7 +1157,7 @@ fn build_dca(m: &ComputedMetrics, q: &QuoteInfo, bars: &[PriceBar]) -> DcaAnalys
         if rs > 65.0 {
             recs.push((
                 "RSI 偏高時可暫緩「加碼型」定額".into(),
-                format!("原因：RSI≈{:.0} 顯示短線買盤較熱，此時增加定額金額，邊際股數偏少，等待回檔再維持原金額較符合紀律。", rs),
+                format!("原因：RSI≈{:.0} 顯示短線買盤較熱，此時增加定額金額，邊際股數偏少，等待回檔再維持原金額較符合紀律與之卦提示。", rs),
             ));
         }
     }
@@ -966,18 +1170,14 @@ fn build_dca(m: &ComputedMetrics, q: &QuoteInfo, bars: &[PriceBar]) -> DcaAnalys
         }
     }
     recs.push((
-        "與卦象節奏對齊：先累積、再確認、後檢視".into(),
-        "原因：中孚重信任與驗證，晉重逐步進展；定額對應「持續累積」，各季財報與 FCF 對應「驗證」，兩者分開才不會把信仰當加碼理由。".into(),
+        format!("與卦象節奏對齊：{} → {}", gua.name, gua.changed_name),
+        format!("原因：本卦重「{}」；之卦提示後續轉折。定額對應「持續累積」，各季財報與現金流對應「驗證」，兩者分開才不會把信仰當加碼理由。", gua.theme),
     ));
 
-    let example_note = match last {
-        Some(px) if px > 0.0 => format!(
-            "若每期固定 $1,000、參考價 {:.2}，約可買 {:.2} 股／期；價格越低同期股數越多。實際股數隨成交價與費用變化。",
-            px,
-            1000.0 / px
-        ),
-        _ => "請在有有效現價後再估算每期可買股數。".into(),
-    };
+    let example_note = format!(
+        "示意：若計畫總預算固定，可按本頁總評決定全額／減額／暫緩；各季出手建議頁再決定特定季是否提高或暫停。當前標的 {}、時段 {}。",
+        ticker, preset.label()
+    );
 
     DcaAnalysis {
         suitability,
@@ -998,7 +1198,6 @@ fn run_fetch(ticker: &str, preset: PeriodPreset) -> AnalysisBundle {
                 "Yahoo Finance".into(),
                 format!("https://finance.yahoo.com/quote/{}", ticker),
             ),
-            ("Alphabet IR".into(), "https://abc.xyz/investor/".into()),
             (
                 "SEC EDGAR".into(),
                 "https://www.sec.gov/edgar/searchedgar/companysearch.html".into(),
@@ -1045,13 +1244,15 @@ fn run_fetch(ticker: &str, preset: PeriodPreset) -> AnalysisBundle {
             }
             bundle.bars = bars;
             bundle.metrics = compute_metrics(&bundle.bars, &bundle.quote);
-            let (s, r, h, p, q) = build_analysis(&bundle.metrics, &bundle.quote);
+            // 依所選時段與個股即時卜卦
+            let gua = perform_divination(ticker, preset, &bundle.metrics);
+            let (s, r, h, p, q) = build_analysis(ticker, preset, &bundle.metrics, &bundle.quote, &gua);
             bundle.suggestions = s;
             bundle.risks = r;
             bundle.hexagram_notes = h;
             bundle.pro_notes = p;
             bundle.quarterly = q;
-            bundle.dca = build_dca(&bundle.metrics, &bundle.quote, &bundle.bars);
+            bundle.dca = build_dca(ticker, preset, &bundle.metrics, &bundle.quote, &bundle.bars, &gua);
         }
         Ok(_) => {
             bundle.error = Some("K 線為空，請稍後再試或換時段。".into());
@@ -1770,12 +1971,10 @@ impl App {
             );
         }
         self.sub(ui, "價位框架（觀察用）");
-        if self.ticker.to_uppercase().starts_with("GOOG") {
-            self.body(ui, "GOOG 參考：支撐 $270–275、$263–264｜壓力 $292–295、$315–320");
-        } else if let Some(ref b) = self.bundle {
+        if let Some(ref b) = self.bundle {
             if let (Some(lo), Some(hi), Some(last)) = (b.metrics.low, b.metrics.high, b.metrics.last_close) {
                 self.body(ui, &format!(
-                    "本區間低 {:.2}／高 {:.2}／最新 {:.2}；建議以 SMA20／50 與區間高低作為觀察，非預測目標價。",
+                    "本所選時段低 {:.2}／高 {:.2}／最新 {:.2}；建議以 SMA20／50 與區間高低作為觀察，非預測目標價。",
                     lo, hi, last
                 ));
             }
@@ -1787,7 +1986,7 @@ impl App {
         self.h(ui, "定期定額（DCA）分析與建議");
         self.body(
             ui,
-            "以下完全依「你所選時間區間」擷取到的價量與計算指標推導，並說明結論與原因。非投資保證。",
+            "以下完全依「你所選時間區間與個股」擷取到的價量、計算指標，以及即時卜卦之卦象／變卦推導，並說明結論與原因。非投資保證。",
         );
         let Some(ref b) = self.bundle else {
             self.body(ui, "請先在「時段與擷取」執行分析。");
@@ -1804,7 +2003,7 @@ impl App {
         self.body(ui, &d.suitability);
         self.body(ui, &d.pace);
 
-        self.sub(ui, "分析結果（數據依據）");
+        self.sub(ui, "分析結果（數據＋卦象依據）");
         for (i, f) in d.findings.iter().enumerate() {
             self.body(ui, &format!("{}. {}", i + 1, f));
         }
@@ -1828,7 +2027,7 @@ impl App {
         self.body(ui, &d.example_note);
         self.body(
             ui,
-            "若與先前「每 10 天 $1,000、約 19 期」計畫並用：以本頁總評決定是全額、減額或暫緩啟動，各季出手建議頁決定是否在特定季提高／暫停。",
+            "以本頁總評決定是全額、減額或暫緩啟動；「各季出手建議」頁決定是否在特定季提高／暫停。卦象節奏僅作紀律框架。",
         );
     }
 
@@ -1836,7 +2035,7 @@ impl App {
         self.h(ui, "未來各季段出手建議");
         self.body(
             ui,
-            "依目前擷取結果之趨勢／RSI／均線動態生成，並對齊中孚→晉節奏。非保證報酬，須每季重估。",
+            "依目前擷取結果之趨勢／RSI／均線，以及所選時段與個股之即時卜卦（本卦→之卦）動態生成。非保證報酬，須每季重估。",
         );
         let Some(ref b) = self.bundle else {
             self.body(ui, "請先擷取數據以生成各季建議。");
@@ -1856,24 +2055,21 @@ impl App {
         }
         self.sub(ui, "新增資金示意配置（可調）");
         self.body(ui, "Q4 觀察／試探 15–25% → Q1 趨勢確認 30–35% → Q2 進展 20–30% → 保留 20%+ 彈性。");
-        self.body(ui, "若關鍵支撐失守或 FCF／Search 變現惡化：暫停後續批次，不機械加碼。");
+        self.body(ui, "若關鍵支撐失守或現金流／基本面惡化：暫停後續批次，不機械加碼。對齊卦象「有信而後進、有盛而知止」。");
     }
 
     fn ui_hex(&self, ui: &mut egui::Ui) {
-        self.h(ui, "卦象框架：中孚 → 晉");
-        let is_goog = self.ticker.to_uppercase().starts_with("GOOG");
-        if !is_goog {
-            self.body(
-                ui,
-                "完整「風澤中孚變火地晉」敘事原為 GOOG 專屬占卜框架。其他美股／台股仍顯示通用「先驗證再進展」原則，並依本次數據均線狀態給出簡要對應。",
-            );
-        }
+        self.h(ui, "卦象框架（依所選時段與個股即時卜卦）");
+        self.body(
+            ui,
+            "每次擷取數據時，依「所選代號＋分析時段＋當下時間」起卦，得到本卦、動爻與之卦，並結合技術指標給出節奏建議。非預測，僅作紀律與研究框架。",
+        );
         if let Some(ref b) = self.bundle {
             for h in &b.hexagram_notes {
                 self.body(ui, &format!("• {}", h));
             }
         } else {
-            self.body(ui, "擷取後將依均線狀態微調表述。");
+            self.body(ui, "請先執行「時段與擷取」，將依所選時段與個股即時起卦並結合均線／RSI 微調表述。");
         }
         self.sub(ui, "原則");
         self.body(ui, "有信而後進，有據而後守，有盛而知止。");
@@ -1881,7 +2077,7 @@ impl App {
 
     fn ui_sources(&self, ui: &mut egui::Ui) {
         self.h(ui, "資料來源");
-        self.body(ui, "Yahoo Finance chart／quoteSummary｜Alphabet IR｜SEC EDGAR");
+        self.body(ui, "Yahoo Finance chart／quoteSummary｜SEC EDGAR（美股）");
         if let Some(ref b) = self.bundle {
             for (n, u) in &b.source_urls {
                 self.body(ui, &format!("{} — {}", n, u));
