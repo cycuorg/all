@@ -778,7 +778,7 @@ fn build_analysis(
 ) -> (Vec<String>, Vec<String>, Vec<String>, Vec<String>, Vec<QuarterlyAdvice>) {
     let mut sug = Vec::new();
     let mut risks = Vec::new();
-    let mut hex = gua.notes.clone();
+    let hex = gua.notes.clone();
     let mut pro = Vec::new();
 
     // —— 客觀建議（依所選時段數據） ——
@@ -1709,11 +1709,248 @@ fn curve_analysis(bars: &[PriceBar], m: &ComputedMetrics) -> (Vec<String>, Vec<S
     (analysis, actions)
 }
 
+/// 詳細判讀：在曲線判讀基礎上，展開趨勢說明、白話解說、投資建議與未來觀察重點
+struct DetailReading {
+    summary: String,
+    trend_detail: Vec<String>,
+    plain_explain: Vec<String>,
+    invest_advice: Vec<String>,
+    watch_points: Vec<String>,
+}
+
+fn detailed_reading(ticker: &str, bars: &[PriceBar], m: &ComputedMetrics) -> DetailReading {
+    let (curve_notes, curve_actions) = curve_analysis(bars, m);
+    let n = bars.len();
+    let last_close = m.last_close.or_else(|| bars.last().map(|b| b.close));
+    let sma20 = m.sma20;
+    let rsi = m.rsi14;
+    let ret = m.period_return_pct;
+    let mdd = m.max_drawdown_pct;
+
+    // —— 一句話總結 ——
+    let bias = m.trend_bias.as_str();
+    let pos_desc = match (m.above_sma20, m.above_sma50) {
+        (Some(true), Some(true)) => "站上短中期均線，結構偏多",
+        (Some(false), Some(false)) => "低於短中期均線，結構偏弱",
+        (Some(true), Some(false)) => "短線站上但中期仍弱，屬修復／觀察",
+        (Some(false), Some(true)) => "短線回踩但中期均線仍守，屬整理",
+        _ => "均線訊號不足或交雜",
+    };
+    let rsi_desc = match rsi {
+        Some(r) if r < 30.0 => "RSI 進入超賣",
+        Some(r) if r > 70.0 => "RSI 進入超買",
+        Some(r) if r < 45.0 => "RSI 偏弱",
+        Some(r) if r > 60.0 => "RSI 偏強",
+        _ => "RSI 中性",
+    };
+    let summary = format!(
+        "{} 在所選時段呈現「{}」：{}，{}。以下為更細的曲線判讀與行動框架（僅供研究）。",
+        ticker, bias, pos_desc, rsi_desc
+    );
+
+    // —— 趨勢詳細說明 ——
+    let mut trend_detail: Vec<String> = Vec::new();
+    trend_detail.push(format!(
+        "樣本：共 {} 根 K 線；最新收盤約 {}。",
+        n,
+        last_close.map(|c| format!("{:.2}", c)).unwrap_or_else(|| "-".into())
+    ));
+    if let Some(r) = ret {
+        trend_detail.push(format!(
+            "所選時段報酬約 {:+.1}%：{}",
+            r,
+            if r > 15.0 {
+                "漲幅已大，後續更重「守住獲利與節奏」，不宜情緒化追高。"
+            } else if r > 0.0 {
+                "溫和上漲，較適合用分批與回檔承接，而不是一次重押。"
+            } else if r > -12.0 {
+                "小幅回檔，若基本面無重大惡化，可視為觀察或輕倉試探區間。"
+            } else {
+                "回撤較深，優先確認支撐與基本面，避免機械式攤平。"
+            }
+        ));
+    }
+    if let Some(d) = mdd {
+        trend_detail.push(format!(
+            "區間最大回撤約 {:.1}%：波動{}，部位與定額節奏宜與自身風險承受度匹配。",
+            d,
+            if d < -25.0 {
+                "偏大"
+            } else if d < -12.0 {
+                "中等"
+            } else {
+                "相對可控"
+            }
+        ));
+    }
+    if let (Some(c), Some(s20)) = (last_close, sma20) {
+        let dist = (c / s20 - 1.0) * 100.0;
+        trend_detail.push(format!(
+            "現價相對 SMA20 約 {:+.1}%：{}",
+            dist,
+            if dist > 5.0 {
+                "明顯高於均線，短線有過熱或乖離偏大可能，回檔機率上升。"
+            } else if dist > 0.0 {
+                "略高於均線，多頭格局下常見的持有／回測承接區。"
+            } else if dist > -5.0 {
+                "略低於均線，若均線仍向上可等站回確認；若均線走平／向下則偏弱。"
+            } else {
+                "明顯低於均線，空頭或弱勢結構下不宜急於重倉抄底。"
+            }
+        ));
+    }
+    // 併入曲線判讀重點
+    for note in curve_notes.iter().take(8) {
+        if !trend_detail.iter().any(|t| t.contains(note) || note.contains(t)) {
+            trend_detail.push(note.clone());
+        }
+    }
+
+    // —— 白話解說 ——
+    let mut plain: Vec<String> = Vec::new();
+    plain.push(
+        "把圖表想成「價格走勢 + 平均成本線（SMA20）+ 人氣（量）+ 冷熱（RSI）+ 單日多空（K 線）」。"
+            .into(),
+    );
+    plain.push(
+        "SMA20 像短期「共識成本」：價格在上面，多方較有優勢；跌到下面，空方較有優勢。均線向上比較像「趨勢還在」，走平或向下比較像「力道在減」。"
+            .into(),
+    );
+    plain.push(
+        "成交量像「參與的人多不多」：上漲時放量，比較像真有人追；上漲卻縮量，比較像反彈力道有限。下跌放量要特別小心是否破位。"
+            .into(),
+    );
+    plain.push(
+        "RSI 像溫度計：太高（超買）容易回檔，太低（超賣）容易反彈，但「太低」不代表一定漲，還要看有沒有守住支撐、有沒有量能配合。"
+            .into(),
+    );
+    plain.push(
+        "K 線看「當天多空誰贏」：長下影常見於低位有人接，長上影常見於高位有人賣；吞沒型態是較明確的短線轉折訊號，仍建議搭配量能與均線一起看。"
+            .into(),
+    );
+    if m.above_sma20 == Some(true) && m.above_sma50 == Some(true) {
+        plain.push(
+            "目前短中期均線都站上：白話就是「趨勢偏多頭」，比較適合「回檔買、不要追高」，並預先設好若跌破均線要怎麼做。"
+                .into(),
+        );
+    } else if m.above_sma20 == Some(false) && m.above_sma50 == Some(false) {
+        plain.push(
+            "目前短中期均線都在下面：白話就是「結構還偏弱」，比較適合「先觀察、小倉試探」，等站回均線並放量再認真加碼。"
+                .into(),
+        );
+    } else {
+        plain.push(
+            "均線交雜：白話就是「還在整理、方向沒完全談攏」，這時候最忌一次重倉猜方向，用分批與條件式進出較穩。"
+                .into(),
+        );
+    }
+
+    // —— 投資建議（在曲線建議上再整理成可執行框架） ——
+    let mut invest: Vec<String> = Vec::new();
+    invest.push(
+        "部位原則：單筆新倉不建議超過你計畫新增資金的 25–30%；其餘用回檔或站穩後再分批。"
+            .into(),
+    );
+    if m.above_sma20 == Some(true) && m.above_sma50 == Some(true) {
+        invest.push(
+            "偏多結構：以「回測 SMA20／50 附近」為主要加碼參考，避免在遠離均線、RSI 偏高時一次買足。"
+                .into(),
+        );
+        invest.push(
+            "停損參考：若收盤跌破 SMA20 且隔日無法站回，可先減碼；若再失守 SMA50，宜重新評估趨勢是否結束。"
+                .into(),
+        );
+    } else if m.above_sma20 == Some(false) && m.above_sma50 == Some(false) {
+        invest.push(
+            "偏弱結構：優先保留現金或極輕倉；若要試探，僅用小比例，且必須設定「跌破近期局部低點即停損」。"
+                .into(),
+        );
+        invest.push(
+            "轉強條件：收盤站回 SMA20，最好伴隨量能放大，再考慮把試探倉轉為正式分批。"
+                .into(),
+        );
+    } else {
+        invest.push(
+            "整理結構：以區間高低與均線為邊界操作——靠近支撐且縮量可輕倉，靠近壓力且量增則減碼或觀望。"
+                .into(),
+        );
+    }
+    if let Some(r) = rsi {
+        if r > 70.0 {
+            invest.push(
+                "RSI 超買：暫緩「加碼型」買入；已有獲利部位可分批停利，或提高移動停利標準。"
+                    .into(),
+            );
+        } else if r < 30.0 {
+            invest.push(
+                "RSI 超賣：可規劃「觀察性」小部位，但必須有明確停損；不要因為超賣就以為一定反轉。"
+                    .into(),
+            );
+        }
+    }
+    // 併入曲線行動建議
+    for a in curve_actions.iter() {
+        if !invest.iter().any(|x| x.contains(a) || a.contains(x)) {
+            invest.push(a.clone());
+        }
+    }
+    invest.push(
+        "紀律提醒：技術分析只處理「機率與節奏」，無法取代基本面與總體風險；重大財報或事件前後，宜縮小槓桿與新倉。"
+            .into(),
+    );
+
+    // —— 未來觀察重點 ——
+    let mut watch: Vec<String> = Vec::new();
+    if let Some(s20) = sma20 {
+        watch.push(format!(
+            "SMA20（約 {:.2}）能否持續當支撐：站上且不破，偏多節奏可延續；收盤跌破並站不回，宜降倉。"
+            , s20
+        ));
+    }
+    if let Some(s50) = m.sma50 {
+        watch.push(format!(
+            "SMA50（約 {:.2}）方向與價格相對位置：中期結構的重要分界。"
+            , s50
+        ));
+    }
+    if let (Some(lo), Some(hi)) = (m.low, m.high) {
+        watch.push(format!(
+            "所選時段低點 {:.2} 與高點 {:.2}：跌破低點需重新評估空方力道；有效突破高點需看是否放量。"
+            , lo, hi
+        ));
+    }
+    watch.push(
+        "量能：上漲是否伴隨放量、回檔是否縮量。若出現「跌破關鍵價 + 放量」，優先防守。"
+            .into(),
+    );
+    watch.push(
+        "RSI：是否從超買回落至中性、或從超賣反彈並站上 50。背離（價新高 RSI 未新高／價新低 RSI 未新低）值得留意。"
+            .into(),
+    );
+    watch.push(
+        "K 線轉折：連續長陰、陰包陽、或高位長上影後若無法快速收復，短線轉弱機率升高。"
+            .into(),
+    );
+    watch.push(
+        "事件面：財報、指引、產業數據、同業動態。技術轉強但基本面惡化時，應降低對技術訊號的權重。"
+            .into(),
+    );
+
+    DetailReading {
+        summary,
+        trend_detail,
+        plain_explain: plain,
+        invest_advice: invest,
+        watch_points: watch,
+    }
+}
+
 // ---------------------------------------------------------------------------
 #[derive(PartialEq, Clone, Copy)]
 enum Tab {
     Fetch,
     Charts,
+    Detail, // 詳細判讀（介於趨勢圖表與計算指標之間）
     Metrics,
     Pro,
     Advice,
@@ -1728,6 +1965,7 @@ impl Tab {
         match self {
             Tab::Fetch => "時段與擷取",
             Tab::Charts => "趨勢圖表",
+            Tab::Detail => "詳細判讀",
             Tab::Metrics => "計算指標",
             Tab::Pro => "專業面分析",
             Tab::Advice => "客觀建議",
@@ -1865,6 +2103,7 @@ impl eframe::App for App {
                 for t in [
                     Tab::Fetch,
                     Tab::Charts,
+                    Tab::Detail,
                     Tab::Metrics,
                     Tab::Pro,
                     Tab::Advice,
@@ -1889,6 +2128,7 @@ impl eframe::App for App {
                     match self.tab {
                         Tab::Fetch => self.ui_fetch(ui),
                         Tab::Charts => self.ui_charts(ui),
+                        Tab::Detail => self.ui_detail(ui),
                         Tab::Metrics => self.ui_metrics(ui),
                         Tab::Pro => self.ui_pro(ui),
                         Tab::Advice => self.ui_advice(ui),
@@ -2093,6 +2333,73 @@ impl App {
                     .color(Color32::from_rgb(20, 80, 50)),
             );
         }
+        self.body(
+            ui,
+            "更完整的趨勢說明、白話解說、投資建議與未來觀察重點，請切換至「詳細判讀」頁。",
+        );
+    }
+
+    fn ui_detail(&self, ui: &mut egui::Ui) {
+        self.h(ui, "詳細判讀");
+        self.body(
+            ui,
+            "本頁以「趨勢圖表」下方的數據分析與曲線判讀為基礎，展開更細的趨勢說明、白話解說、投資建議與未來觀察重點。依所選時段與個股即時計算，僅供研究教育，不構成投資建議。",
+        );
+        let Some(ref b) = self.bundle else {
+            self.body(ui, "請先在「時段與擷取」執行分析。");
+            return;
+        };
+        if b.bars.is_empty() {
+            self.body(ui, "無 K 線資料，無法判讀。");
+            return;
+        }
+
+        let d = detailed_reading(&self.ticker, &b.bars, &b.metrics);
+
+        self.sub(ui, "一句話總結");
+        ui.label(
+            RichText::new(&d.summary)
+                .size(self.s(14.5))
+                .strong()
+                .color(Color32::from_rgb(30, 70, 110)),
+        );
+        ui.add_space(6.0);
+
+        self.sub(ui, "趨勢詳細說明");
+        for (i, t) in d.trend_detail.iter().enumerate() {
+            self.body(ui, &format!("{}. {}", i + 1, t));
+        }
+        ui.add_space(4.0);
+
+        self.sub(ui, "白話解說");
+        for (i, t) in d.plain_explain.iter().enumerate() {
+            self.body(ui, &format!("{}. {}", i + 1, t));
+        }
+        ui.add_space(4.0);
+
+        self.sub(ui, "投資建議");
+        for (i, t) in d.invest_advice.iter().enumerate() {
+            ui.label(
+                RichText::new(format!("{}. {}", i + 1, t))
+                    .size(self.s(13.5))
+                    .color(Color32::from_rgb(20, 90, 50)),
+            );
+        }
+        ui.add_space(4.0);
+
+        self.sub(ui, "未來觀察重點");
+        for (i, t) in d.watch_points.iter().enumerate() {
+            ui.label(
+                RichText::new(format!("{}. {}", i + 1, t))
+                    .size(self.s(13.5))
+                    .color(Color32::from_rgb(90, 60, 20)),
+            );
+        }
+        ui.add_space(8.0);
+        self.body(
+            ui,
+            "提醒：以上依所選時段曲線推導，換時段或換標的後請重新擷取；重大事件前後宜降低新倉比例並重估。",
+        );
     }
 
     fn ui_metrics(&self, ui: &mut egui::Ui) {
