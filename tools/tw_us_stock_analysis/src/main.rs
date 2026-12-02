@@ -1,5 +1,5 @@
 //! 美股／台股公開數據分析 GUI
-//! - 美股／台股分頁；前十大熱門股下拉選單；可自填代號
+//! - 美股／台股分頁；前幾大熱門股下拉選單；可自填代號
 //! - 可選分析時段、Yahoo 公開數據擷取、指標計算與圖表
 //! - 圖表 X 軸年月日；滑鼠懸停顯示該日股價／成交量
 //! - 專業面、定期定額、各季出手建議；依所選時段與個股即時卜卦之卦象框架
@@ -84,7 +84,6 @@ impl PeriodPreset {
     }
 }
 
-
 // ---------------------------------------------------------------------------
 #[derive(Clone, Copy, PartialEq)]
 enum Market {
@@ -101,11 +100,13 @@ impl Market {
     }
 }
 
-/// 美股前十大熱門參考清單（可下拉選）
+/// 美股前幾大熱門參考清單（可下拉選）
 const US_HOT10: &[(&str, &str)] = &[
     ("GOOG", "Alphabet"),
     ("AAPL", "Apple"),
+    ("ANT", "Anthropic"),
     ("MSFT", "Microsoft"),
+    ("MU", "Micron"),
     ("NVDA", "NVIDIA"),
     ("AMZN", "Amazon"),
     ("META", "Meta"),
@@ -113,9 +114,15 @@ const US_HOT10: &[(&str, &str)] = &[
     ("AMD", "AMD"),
     ("AVGO", "Broadcom"),
     ("NFLX", "Netflix"),
+    ("VOO", "Vanguard"),
+    ("VT", "Vanguard_Globe"),
+    ("QQQ", "Invesco_100"),
+    ("KO", "Coca-Cola"),
+    ("PEP", "Pepsi"),
+    ("NKE", "Nike"),
 ];
 
-/// 台股前十大熱門參考清單（Yahoo 代號需 .TW）
+/// 台股前幾大熱門參考清單（Yahoo 代號需 .TW）
 const TW_HOT10: &[(&str, &str)] = &[
     ("2330.TW", "台積電"),
     ("2317.TW", "鴻海"),
@@ -127,6 +134,12 @@ const TW_HOT10: &[(&str, &str)] = &[
     ("2882.TW", "國泰金"),
     ("2412.TW", "中華電"),
     ("1301.TW", "台塑"),
+    ("1216.TW", "統一"),
+    ("0050.TW", "元大台灣50"),
+    ("0056.TW", "元大高股息"),
+    ("006208.TW", "富邦台50"),
+    ("00878.TW", "國泰永續高股息"),
+    ("00919.TW", "群益台灣精選高股息"),
 ];
 
 fn normalize_ticker(raw: &str, market: Market) -> String {
@@ -169,21 +182,93 @@ const TRIGRAMS: [(&str, &str); 8] = [
 /// 64 卦名稱（上卦 0-7 × 下卦 0-7）
 const HEX_NAMES: [[&str; 8]; 8] = [
     // 上乾
-    ["乾為天", "天澤履", "天火同人", "天雷無妄", "天風姤", "天水訟", "天山遁", "天地否"],
+    [
+        "乾為天",
+        "天澤履",
+        "天火同人",
+        "天雷無妄",
+        "天風姤",
+        "天水訟",
+        "天山遁",
+        "天地否",
+    ],
     // 上兌
-    ["澤天夬", "兌為澤", "澤火革", "澤雷隨", "澤風大過", "澤水困", "澤山咸", "澤地萃"],
+    [
+        "澤天夬",
+        "兌為澤",
+        "澤火革",
+        "澤雷隨",
+        "澤風大過",
+        "澤水困",
+        "澤山咸",
+        "澤地萃",
+    ],
     // 上離
-    ["火天大有", "火澤睽", "離為火", "火雷噬嗑", "火風鼎", "火水未濟", "火山旅", "火地晉"],
+    [
+        "火天大有",
+        "火澤睽",
+        "離為火",
+        "火雷噬嗑",
+        "火風鼎",
+        "火水未濟",
+        "火山旅",
+        "火地晉",
+    ],
     // 上震
-    ["雷天大壯", "雷澤歸妹", "雷火豐", "震為雷", "雷風恆", "雷水解", "雷山小過", "雷地豫"],
+    [
+        "雷天大壯",
+        "雷澤歸妹",
+        "雷火豐",
+        "震為雷",
+        "雷風恆",
+        "雷水解",
+        "雷山小過",
+        "雷地豫",
+    ],
     // 上巽
-    ["風天小畜", "風澤中孚", "風火家人", "風雷益", "巽為風", "風水渙", "風山漸", "風地觀"],
+    [
+        "風天小畜",
+        "風澤中孚",
+        "風火家人",
+        "風雷益",
+        "巽為風",
+        "風水渙",
+        "風山漸",
+        "風地觀",
+    ],
     // 上坎
-    ["水天需", "水澤節", "水火既濟", "水雷屯", "水風井", "坎為水", "水山蹇", "水地比"],
+    [
+        "水天需",
+        "水澤節",
+        "水火既濟",
+        "水雷屯",
+        "水風井",
+        "坎為水",
+        "水山蹇",
+        "水地比",
+    ],
     // 上艮
-    ["山天大畜", "山澤損", "山火賁", "山雷頤", "山風蠱", "山水蒙", "艮為山", "山地剝"],
+    [
+        "山天大畜",
+        "山澤損",
+        "山火賁",
+        "山雷頤",
+        "山風蠱",
+        "山水蒙",
+        "艮為山",
+        "山地剝",
+    ],
     // 上坤
-    ["地天泰", "地澤臨", "地火明夷", "地雷復", "地風升", "地水師", "地山謙", "坤為地"],
+    [
+        "地天泰",
+        "地澤臨",
+        "地火明夷",
+        "地雷復",
+        "地風升",
+        "地水師",
+        "地山謙",
+        "坤為地",
+    ],
 ];
 
 /// 各卦投資節奏關鍵詞
@@ -290,13 +375,9 @@ fn perform_divination(ticker: &str, preset: PeriodPreset, m: &ComputedMetrics) -
             "技術面尚未站穩中期均線：本卦偏「待驗證／待認同」階段，宜先觀察再加大部位。".into(),
         );
     } else if m.above_sma20 == Some(true) && m.above_sma50 == Some(true) {
-        notes.push(
-            "均線結構偏多：較近「進展／顯現」之象，可依節奏分批，仍忌一次重押。".into(),
-        );
+        notes.push("均線結構偏多：較近「進展／顯現」之象，可依節奏分批，仍忌一次重押。".into());
     } else {
-        notes.push(
-            "均線交雜整理：對應「先守信、再求進」；等關鍵均線方向明確後提高部位。".into(),
-        );
+        notes.push("均線交雜整理：對應「先守信、再求進」；等關鍵均線方向明確後提高部位。".into());
     }
     if let Some(rsi) = m.rsi14 {
         if rsi < 35.0 {
@@ -325,8 +406,7 @@ fn perform_divination(ticker: &str, preset: PeriodPreset, m: &ComputedMetrics) -
         }
     }
     notes.push(
-        "原則：有信而後進，有據而後守，有盛而知止。卦象僅供研究教育框架，不構成投資建議。"
-            .into(),
+        "原則：有信而後進，有據而後守，有盛而知止。卦象僅供研究教育框架，不構成投資建議。".into(),
     );
 
     GuaResult {
@@ -775,7 +855,13 @@ fn build_analysis(
     m: &ComputedMetrics,
     q: &QuoteInfo,
     gua: &GuaResult,
-) -> (Vec<String>, Vec<String>, Vec<String>, Vec<String>, Vec<QuarterlyAdvice>) {
+) -> (
+    Vec<String>,
+    Vec<String>,
+    Vec<String>,
+    Vec<String>,
+    Vec<QuarterlyAdvice>,
+) {
     let mut sug = Vec::new();
     let mut risks = Vec::new();
     let hex = gua.notes.clone();
@@ -784,18 +870,33 @@ fn build_analysis(
     // —— 客觀建議（依所選時段數據） ——
     if let Some(r) = m.period_return_pct {
         if r > 15.0 {
-            sug.push(format!("所選時段報酬 {:+.1}%：偏強。追價需量能與估值配合，避免一次重押。", r));
+            sug.push(format!(
+                "所選時段報酬 {:+.1}%：偏強。追價需量能與估值配合，避免一次重押。",
+                r
+            ));
         } else if r > 0.0 {
-            sug.push(format!("所選時段報酬 {:+.1}%：溫和上漲，較適合分批而非追高。", r));
+            sug.push(format!(
+                "所選時段報酬 {:+.1}%：溫和上漲，較適合分批而非追高。",
+                r
+            ));
         } else if r > -10.0 {
-            sug.push(format!("所選時段報酬 {:+.1}%：小幅回檔；基本面未惡化時可作觀察性布局參考。", r));
+            sug.push(format!(
+                "所選時段報酬 {:+.1}%：小幅回檔；基本面未惡化時可作觀察性布局參考。",
+                r
+            ));
         } else {
-            risks.push(format!("所選時段報酬 {:+.1}%：回撤較深，不宜機械攤平，先確認支撐與財報。", r));
+            risks.push(format!(
+                "所選時段報酬 {:+.1}%：回撤較深，不宜機械攤平，先確認支撐與財報。",
+                r
+            ));
         }
     }
     if let Some(rsi) = m.rsi14 {
         if rsi < 30.0 {
-            sug.push(format!("RSI(14)≈{:.1}：近超賣，短線反彈機率上升，仍需量能確認。", rsi));
+            sug.push(format!(
+                "RSI(14)≈{:.1}：近超賣，短線反彈機率上升，仍需量能確認。",
+                rsi
+            ));
         } else if rsi > 70.0 {
             risks.push(format!("RSI(14)≈{:.1}：偏超買，短線追價風險高。", rsi));
         } else {
@@ -813,22 +914,36 @@ fn build_analysis(
     }
     if let Some(mdd) = m.max_drawdown_pct {
         if mdd < -20.0 {
-            risks.push(format!("區間最大回撤 {:.1}%，波動大，加碼節奏宜保守。", mdd));
+            risks.push(format!(
+                "區間最大回撤 {:.1}%，波動大，加碼節奏宜保守。",
+                mdd
+            ));
         }
     }
     if let Some(c) = m.last_close.or(q.price) {
         if let (Some(lo), Some(hi)) = (m.low, m.high) {
             let mid = (lo + hi) / 2.0;
             if c < mid * 0.92 {
-                sug.push(format!("現價 {:.2} 相對所選區間中位偏下，可作分批觀察參考。", c));
+                sug.push(format!(
+                    "現價 {:.2} 相對所選區間中位偏下，可作分批觀察參考。",
+                    c
+                ));
             } else if c > mid * 1.08 {
-                risks.push(format!("現價 {:.2} 相對所選區間中位偏上，追高需更嚴謹的停損與部位控管。", c));
+                risks.push(format!(
+                    "現價 {:.2} 相對所選區間中位偏上，追高需更嚴謹的停損與部位控管。",
+                    c
+                ));
             }
         }
     }
 
     // —— 專業面（通用） ——
-    pro.push(format!("分析標的：{}（{}）｜時段：{}", ticker, q.name, preset.label()));
+    pro.push(format!(
+        "分析標的：{}（{}）｜時段：{}",
+        ticker,
+        q.name,
+        preset.label()
+    ));
     if let Some(r) = m.volume_vs_avg {
         pro.push(format!(
             "末日成交量相對區間均量約 {:.0}%：{}",
@@ -882,8 +997,16 @@ fn build_analysis(
     let weak = m.above_sma50 == Some(false) || m.above_sma20 == Some(false);
     let oversold = m.rsi14.map(|r| r < 35.0).unwrap_or(false);
     let strong = m.above_sma20 == Some(true) && m.above_sma50 == Some(true);
-    let theme_wait = gua.theme.contains("待") || gua.theme.contains("止") || gua.theme.contains("守") || gua.theme.contains("否") || gua.theme.contains("遁");
-    let theme_progress = gua.theme.contains("進") || gua.theme.contains("晉") || gua.theme.contains("顯") || gua.theme.contains("泰") || gua.theme.contains("升");
+    let theme_wait = gua.theme.contains("待")
+        || gua.theme.contains("止")
+        || gua.theme.contains("守")
+        || gua.theme.contains("否")
+        || gua.theme.contains("遁");
+    let theme_progress = gua.theme.contains("進")
+        || gua.theme.contains("晉")
+        || gua.theme.contains("顯")
+        || gua.theme.contains("泰")
+        || gua.theme.contains("升");
 
     let q1 = QuarterlyAdvice {
         quarter: "2026 Q4（約 12 月～2027/02）".into(),
@@ -899,7 +1022,10 @@ fn build_analysis(
             if weak {
                 a.push("以所選區間低點與 20 日均線是否守穩為第一決策點；未守穩不提高部位。".into());
                 if oversold {
-                    a.push("RSI 偏低，可規劃「觀察性」小比例資金（如新增資金 15–25%），嚴格停損邏輯。".into());
+                    a.push(
+                        "RSI 偏低，可規劃「觀察性」小比例資金（如新增資金 15–25%），嚴格停損邏輯。"
+                            .into(),
+                    );
                 } else {
                     a.push("結構仍弱時優先保留現金，等站回 20 日均線再動第一批。".into());
                 }
@@ -907,7 +1033,10 @@ fn build_analysis(
                 a.push("結構偏多時，回檔至 20 日均線附近可分批，而非追日間高點。".into());
                 a.push("第一批建議不超過新增資金 25–30%。".into());
             }
-            a.push(format!("對齊本卦「{}」：本季以驗證為主，勿把信仰當加碼理由。", gua.name));
+            a.push(format!(
+                "對齊本卦「{}」：本季以驗證為主，勿把信仰當加碼理由。",
+                gua.name
+            ));
             a
         },
         watch: vec![
@@ -927,7 +1056,10 @@ fn build_analysis(
                 "等待站回關鍵均線且量能配合，再執行第二批；否則維持核心、不加碼。".into()
             },
             "核對最新財報：營收成長、營業利益率、自由現金流。".into(),
-            format!("之卦「{}」提示：若股價漲但基本面未改善，暫緩追價。", gua.changed_name),
+            format!(
+                "之卦「{}」提示：若股價漲但基本面未改善，暫緩追價。",
+                gua.changed_name
+            ),
         ],
         watch: vec![
             "壓力區能否有效突破並站穩".into(),
@@ -962,7 +1094,10 @@ fn build_analysis(
             "以全年現金流與 ROIC 走勢決定：續抱核心、減碼或戰略性加碼。".into(),
             "若情境偏「成長成功但股東回報差」，降低權重、提高現金或對沖。".into(),
             "定期定額者：此時檢視平均成本與目標權重，避免無限加碼。".into(),
-            format!("全年對照卦象節奏「{} → {}」：先累積、再確認、後知止。", gua.name, gua.changed_name),
+            format!(
+                "全年對照卦象節奏「{} → {}」：先累積、再確認、後知止。",
+                gua.name, gua.changed_name
+            ),
         ],
         watch: vec![
             "全年 CapEx vs 營業現金流".into(),
@@ -977,7 +1112,6 @@ fn build_analysis(
 
     (sug, risks, hex, pro, vec![q1, q2, q3, q4])
 }
-
 
 fn build_dca(
     ticker: &str,
@@ -1011,7 +1145,11 @@ fn build_dca(
         }
         let avg = if shares > 0.0 { cost / shares } else { 0.0 };
         let end = bars.last().map(|b| b.close).unwrap_or(0.0);
-        let pnl_pct = if avg > 0.0 { (end / avg - 1.0) * 100.0 } else { 0.0 };
+        let pnl_pct = if avg > 0.0 {
+            (end / avg - 1.0) * 100.0
+        } else {
+            0.0
+        };
         (
             format!(
                 "示意回測（非實盤）：若所選時段內對每一根K線投入固定金額，平均成本約 {:.2}，期末收盤 {:.2}，相對平均成本約 {:+.1}%（共約 {:.0} 期）。",
@@ -1189,7 +1327,6 @@ fn build_dca(
     }
 }
 
-
 fn run_fetch(ticker: &str, preset: PeriodPreset) -> AnalysisBundle {
     let mut bundle = AnalysisBundle {
         fetched_at: Utc::now().format("%Y-%m-%d %H:%M UTC").to_string(),
@@ -1230,14 +1367,16 @@ fn run_fetch(ticker: &str, preset: PeriodPreset) -> AnalysisBundle {
                 bundle.quote.avg_volume = Some(avg);
             }
             if bundle.quote.fifty_two_high.is_none() {
-                bundle.quote.fifty_two_high = bars.iter().map(|b| b.high).fold(None, |a, b| {
-                    Some(a.map_or(b, |x: f64| x.max(b)))
-                });
+                bundle.quote.fifty_two_high = bars
+                    .iter()
+                    .map(|b| b.high)
+                    .fold(None, |a, b| Some(a.map_or(b, |x: f64| x.max(b))));
             }
             if bundle.quote.fifty_two_low.is_none() {
-                bundle.quote.fifty_two_low = bars.iter().map(|b| b.low).fold(None, |a, b| {
-                    Some(a.map_or(b, |x: f64| x.min(b)))
-                });
+                bundle.quote.fifty_two_low = bars
+                    .iter()
+                    .map(|b| b.low)
+                    .fold(None, |a, b| Some(a.map_or(b, |x: f64| x.min(b))));
             }
             if bundle.quote.prev_close.is_none() && bars.len() >= 2 {
                 bundle.quote.prev_close = Some(bars[bars.len() - 2].close);
@@ -1246,13 +1385,21 @@ fn run_fetch(ticker: &str, preset: PeriodPreset) -> AnalysisBundle {
             bundle.metrics = compute_metrics(&bundle.bars, &bundle.quote);
             // 依所選時段與個股即時卜卦
             let gua = perform_divination(ticker, preset, &bundle.metrics);
-            let (s, r, h, p, q) = build_analysis(ticker, preset, &bundle.metrics, &bundle.quote, &gua);
+            let (s, r, h, p, q) =
+                build_analysis(ticker, preset, &bundle.metrics, &bundle.quote, &gua);
             bundle.suggestions = s;
             bundle.risks = r;
             bundle.hexagram_notes = h;
             bundle.pro_notes = p;
             bundle.quarterly = q;
-            bundle.dca = build_dca(ticker, preset, &bundle.metrics, &bundle.quote, &bundle.bars, &gua);
+            bundle.dca = build_dca(
+                ticker,
+                preset,
+                &bundle.metrics,
+                &bundle.quote,
+                &bundle.bars,
+                &gua,
+            );
         }
         Ok(_) => {
             bundle.error = Some("K 線為空，請稍後再試或換時段。".into());
@@ -1485,7 +1632,11 @@ fn curve_analysis(bars: &[PriceBar], m: &ComputedMetrics) -> (Vec<String>, Vec<S
             last.close,
             s20,
             dist_pct,
-            if above { "站上均線" } else { "跌破／低於均線" }
+            if above {
+                "站上均線"
+            } else {
+                "跌破／低於均線"
+            }
         ));
         // SMA20 斜率（近 5 根）
         if n >= 25 {
@@ -1504,13 +1655,21 @@ fn curve_analysis(bars: &[PriceBar], m: &ComputedMetrics) -> (Vec<String>, Vec<S
                 }
             ));
             if above && slope_pct > 0.5 {
-                actions.push("股價站上且 SMA20 向上：可考慮在回測均線附近分批承接，設停損於均線下方。".into());
+                actions.push(
+                    "股價站上且 SMA20 向上：可考慮在回測均線附近分批承接，設停損於均線下方。"
+                        .into(),
+                );
             } else if !above && slope_pct < -0.5 {
-                actions.push("股價低於且 SMA20 向下：優先觀望或減碼，等待站回均線並放量再評估進場。".into());
+                actions.push(
+                    "股價低於且 SMA20 向下：優先觀望或減碼，等待站回均線並放量再評估進場。".into(),
+                );
             } else if above && slope_pct < -0.3 {
-                actions.push("股價仍在均線上但均線轉弱：宜縮短持倉或降低加碼節奏，嚴防跌破。".into());
+                actions
+                    .push("股價仍在均線上但均線轉弱：宜縮短持倉或降低加碼節奏，嚴防跌破。".into());
             } else if !above && slope_pct > 0.3 {
-                actions.push("均線已轉上但股價尚未站穩：可小比例試探，確認站上並守穩後再加碼。".into());
+                actions.push(
+                    "均線已轉上但股價尚未站穩：可小比例試探，確認站上並守穩後再加碼。".into(),
+                );
             }
         }
     } else {
@@ -1535,7 +1694,10 @@ fn curve_analysis(bars: &[PriceBar], m: &ComputedMetrics) -> (Vec<String>, Vec<S
         let look = n.min(20).max(5);
         let recent = &bars[n - look..];
         let local_low = recent.iter().map(|b| b.low).fold(f64::INFINITY, f64::min);
-        let local_high = recent.iter().map(|b| b.high).fold(f64::NEG_INFINITY, f64::max);
+        let local_high = recent
+            .iter()
+            .map(|b| b.high)
+            .fold(f64::NEG_INFINITY, f64::max);
         analysis.push(format!(
             "近 {} 根局部低 {:.2}／高 {:.2}；現價相對局部低約 {:+.1}%。",
             look,
@@ -1558,7 +1720,9 @@ fn curve_analysis(bars: &[PriceBar], m: &ComputedMetrics) -> (Vec<String>, Vec<S
                 hi
             ));
         } else {
-            actions.push("現價位於區間中段：以均線與量能為進出依據，避免在無事件時大幅加減碼。".into());
+            actions.push(
+                "現價位於區間中段：以均線與量能為進出依據，避免在無事件時大幅加減碼。".into(),
+            );
         }
     }
 
@@ -1599,7 +1763,9 @@ fn curve_analysis(bars: &[PriceBar], m: &ComputedMetrics) -> (Vec<String>, Vec<S
             let vol_up = last.volume > p.volume * 1.15;
             if price_up && vol_up {
                 analysis.push("末日價漲且放量：短線偏多訊號，仍需看是否突破關鍵壓力。".into());
-                actions.push("價漲量增：若同時站上 SMA20，可偏多操作；設好停損，避免一次重倉。".into());
+                actions.push(
+                    "價漲量增：若同時站上 SMA20，可偏多操作；設好停損，避免一次重倉。".into(),
+                );
             } else if !price_up && vol_up {
                 analysis.push("末日價跌且放量：短線偏空訊號，留意支撐是否失守。".into());
                 actions.push("價跌量增：優先防守，減碼或觀望；等縮量止跌再考慮回補。".into());
@@ -1666,7 +1832,9 @@ fn curve_analysis(bars: &[PriceBar], m: &ComputedMetrics) -> (Vec<String>, Vec<S
             && last.open >= p.close;
         if bull_engulf {
             analysis.push("出現陽包陰（看漲吞沒）型態：短線反轉訊號，需量能配合確認。".into());
-            actions.push("看漲吞沒：若同時量增且站回 SMA20，可小比例試多；停損放在吞沒低點下。".into());
+            actions.push(
+                "看漲吞沒：若同時量增且站回 SMA20，可小比例試多；停損放在吞沒低點下。".into(),
+            );
         } else if bear_engulf {
             analysis.push("出現陰包陽（看跌吞沒）型態：短線轉弱訊號，需提高警戒。".into());
             actions.push("看跌吞沒：宜減碼或觀望，等待結構重新轉強再進場。".into());
@@ -1691,9 +1859,13 @@ fn curve_analysis(bars: &[PriceBar], m: &ComputedMetrics) -> (Vec<String>, Vec<S
     // —— 6. 綜合趨勢偏誤 ——
     analysis.push(format!("【綜合趨勢】計算指標判定：{}。", m.trend_bias));
     if m.above_sma20 == Some(true) && m.above_sma50 == Some(true) {
-        actions.push("多頭均線排列：趨勢偏多，回檔至 SMA20／50 附近為較佳加碼參考，而非追日間高點。".into());
+        actions.push(
+            "多頭均線排列：趨勢偏多，回檔至 SMA20／50 附近為較佳加碼參考，而非追日間高點。".into(),
+        );
     } else if m.above_sma20 == Some(false) && m.above_sma50 == Some(false) {
-        actions.push("空頭／弱勢結構：以觀望或輕倉為主，等待站回關鍵均線並放量確認後再提高部位。".into());
+        actions.push(
+            "空頭／弱勢結構：以觀望或輕倉為主，等待站回關鍵均線並放量確認後再提高部位。".into(),
+        );
     }
 
     // 去重並限制建議數量
@@ -1703,7 +1875,9 @@ fn curve_analysis(bars: &[PriceBar], m: &ComputedMetrics) -> (Vec<String>, Vec<S
         actions.truncate(6);
     }
     if actions.is_empty() {
-        actions.push("目前訊號混雜：建議以既有部位為主，新增資金採小比例、分批，並嚴格執行停損。".into());
+        actions.push(
+            "目前訊號混雜：建議以既有部位為主，新增資金採小比例、分批，並嚴格執行停損。".into(),
+        );
     }
 
     (analysis, actions)
@@ -1753,7 +1927,9 @@ fn detailed_reading(ticker: &str, bars: &[PriceBar], m: &ComputedMetrics) -> Det
     trend_detail.push(format!(
         "樣本：共 {} 根 K 線；最新收盤約 {}。",
         n,
-        last_close.map(|c| format!("{:.2}", c)).unwrap_or_else(|| "-".into())
+        last_close
+            .map(|c| format!("{:.2}", c))
+            .unwrap_or_else(|| "-".into())
     ));
     if let Some(r) = ret {
         trend_detail.push(format!(
@@ -1801,7 +1977,10 @@ fn detailed_reading(ticker: &str, bars: &[PriceBar], m: &ComputedMetrics) -> Det
     }
     // 併入曲線判讀重點
     for note in curve_notes.iter().take(8) {
-        if !trend_detail.iter().any(|t| t.contains(note) || note.contains(t)) {
+        if !trend_detail
+            .iter()
+            .any(|t| t.contains(note) || note.contains(t))
+        {
             trend_detail.push(note.clone());
         }
     }
@@ -1848,8 +2027,7 @@ fn detailed_reading(ticker: &str, bars: &[PriceBar], m: &ComputedMetrics) -> Det
     // —— 投資建議（在曲線建議上再整理成可執行框架） ——
     let mut invest: Vec<String> = Vec::new();
     invest.push(
-        "部位原則：單筆新倉不建議超過你計畫新增資金的 25–30%；其餘用回檔或站穩後再分批。"
-            .into(),
+        "部位原則：單筆新倉不建議超過你計畫新增資金的 25–30%；其餘用回檔或站穩後再分批。".into(),
     );
     if m.above_sma20 == Some(true) && m.above_sma50 == Some(true) {
         invest.push(
@@ -1866,8 +2044,7 @@ fn detailed_reading(ticker: &str, bars: &[PriceBar], m: &ComputedMetrics) -> Det
                 .into(),
         );
         invest.push(
-            "轉強條件：收盤站回 SMA20，最好伴隨量能放大，再考慮把試探倉轉為正式分批。"
-                .into(),
+            "轉強條件：收盤站回 SMA20，最好伴隨量能放大，再考慮把試探倉轉為正式分批。".into(),
         );
     } else {
         invest.push(
@@ -1878,8 +2055,7 @@ fn detailed_reading(ticker: &str, bars: &[PriceBar], m: &ComputedMetrics) -> Det
     if let Some(r) = rsi {
         if r > 70.0 {
             invest.push(
-                "RSI 超買：暫緩「加碼型」買入；已有獲利部位可分批停利，或提高移動停利標準。"
-                    .into(),
+                "RSI 超買：暫緩「加碼型」買入；已有獲利部位可分批停利，或提高移動停利標準。".into(),
             );
         } else if r < 30.0 {
             invest.push(
@@ -1909,8 +2085,8 @@ fn detailed_reading(ticker: &str, bars: &[PriceBar], m: &ComputedMetrics) -> Det
     }
     if let Some(s50) = m.sma50 {
         watch.push(format!(
-            "SMA50（約 {:.2}）方向與價格相對位置：中期結構的重要分界。"
-            , s50
+            "SMA50（約 {:.2}）方向與價格相對位置：中期結構的重要分界。",
+            s50
         ));
     }
     if let (Some(lo), Some(hi)) = (m.low, m.high) {
@@ -1920,16 +2096,14 @@ fn detailed_reading(ticker: &str, bars: &[PriceBar], m: &ComputedMetrics) -> Det
         ));
     }
     watch.push(
-        "量能：上漲是否伴隨放量、回檔是否縮量。若出現「跌破關鍵價 + 放量」，優先防守。"
-            .into(),
+        "量能：上漲是否伴隨放量、回檔是否縮量。若出現「跌破關鍵價 + 放量」，優先防守。".into(),
     );
     watch.push(
         "RSI：是否從超買回落至中性、或從超賣反彈並站上 50。背離（價新高 RSI 未新高／價新低 RSI 未新低）值得留意。"
             .into(),
     );
     watch.push(
-        "K 線轉折：連續長陰、陰包陽、或高位長上影後若無法快速收復，短線轉弱機率升高。"
-            .into(),
+        "K 線轉折：連續長陰、陰包陽、或高位長上影後若無法快速收復，短線轉弱機率升高。".into(),
     );
     watch.push(
         "事件面：財報、指引、產業數據、同業動態。技術轉強但基本面惡化時，應降低對技術訊號的權重。"
@@ -2113,7 +2287,10 @@ impl eframe::App for App {
                     Tab::Sources,
                 ] {
                     if ui
-                        .selectable_label(self.tab == t, RichText::new(t.label()).size(self.s(13.0)))
+                        .selectable_label(
+                            self.tab == t,
+                            RichText::new(t.label()).size(self.s(13.0)),
+                        )
                         .clicked()
                     {
                         self.tab = t;
@@ -2155,7 +2332,10 @@ impl App {
         self.sub(ui, "市場");
         ui.horizontal(|ui| {
             if ui
-                .selectable_label(self.market == Market::US, RichText::new("  美股 US  ").size(self.s(14.0)))
+                .selectable_label(
+                    self.market == Market::US,
+                    RichText::new("  美股 US  ").size(self.s(14.0)),
+                )
                 .clicked()
             {
                 self.market = Market::US;
@@ -2164,7 +2344,10 @@ impl App {
                 self.custom_ticker.clear();
             }
             if ui
-                .selectable_label(self.market == Market::TW, RichText::new("  台股 TW  ").size(self.s(14.0)))
+                .selectable_label(
+                    self.market == Market::TW,
+                    RichText::new("  台股 TW  ").size(self.s(14.0)),
+                )
                 .clicked()
             {
                 self.market = Market::TW;
@@ -2174,8 +2357,8 @@ impl App {
             }
         });
 
-        // 前十大熱門下拉
-        let hot_title = format!("{}前十大熱門股（下拉選）", self.market.label());
+        // 前幾大熱門下拉
+        let hot_title = format!("{}前幾大熱門股（下拉選）", self.market.label());
         self.sub(ui, &hot_title);
         let list = self.hot_list();
         let selected_text = list
@@ -2201,17 +2384,24 @@ impl App {
         // 自填代號
         self.sub(ui, "或自行填入代號");
         ui.horizontal(|ui| {
-            ui.label(RichText::new(if self.market == Market::TW {
-                "台股代號（例 2330 或 2330.TW）"
-            } else {
-                "美股代號（例 AAPL）"
-            }).size(self.s(12.5)));
+            ui.label(
+                RichText::new(if self.market == Market::TW {
+                    "台股代號（例 2330 或 2330.TW）"
+                } else {
+                    "美股代號（例 AAPL）"
+                })
+                .size(self.s(12.5)),
+            );
         });
         ui.horizontal(|ui| {
             ui.add(
                 egui::TextEdit::singleline(&mut self.custom_ticker)
                     .desired_width(140.0)
-                    .hint_text(if self.market == Market::TW { "2330" } else { "AAPL" }),
+                    .hint_text(if self.market == Market::TW {
+                        "2330"
+                    } else {
+                        "AAPL"
+                    }),
             );
             if ui.button("套用自填代號").clicked() {
                 let n = normalize_ticker(&self.custom_ticker, self.market);
@@ -2256,12 +2446,22 @@ impl App {
             }
             let ticker = normalize_ticker(&self.ticker, self.market);
             self.ticker = ticker.clone();
-            self.status = format!("擷取中 {}（{}／{}）…", ticker, self.market.label(), self.preset.label());
+            self.status = format!(
+                "擷取中 {}（{}／{}）…",
+                ticker,
+                self.market.label(),
+                self.preset.label()
+            );
             let bundle = run_fetch(&ticker, self.preset);
             self.status = if let Some(ref e) = bundle.error {
                 format!("完成（警告）：{}", e.chars().take(100).collect::<String>())
             } else {
-                format!("完成｜{}｜{} 筆｜{}", ticker, bundle.bars.len(), bundle.fetched_at)
+                format!(
+                    "完成｜{}｜{} 筆｜{}",
+                    ticker,
+                    bundle.bars.len(),
+                    bundle.fetched_at
+                )
             };
             self.bundle = Some(bundle);
             self.fetching = false;
@@ -2292,7 +2492,10 @@ impl App {
 
     fn ui_charts(&self, ui: &mut egui::Ui) {
         self.h(ui, "趨勢圖表");
-        self.body(ui, "X 軸為年月日；滑鼠移到資料點／柱上可顯示該日收盤、高低、成交量。");
+        self.body(
+            ui,
+            "X 軸為年月日；滑鼠移到資料點／柱上可顯示該日收盤、高低、成交量。",
+        );
         let Some(ref b) = self.bundle else {
             self.body(ui, "請先擷取數據。");
             return;
@@ -2420,7 +2623,9 @@ impl App {
                 ),
                 (
                     "前收",
-                    q.prev_close.map(|x| format!("{:.2}", x)).unwrap_or("-".into()),
+                    q.prev_close
+                        .map(|x| format!("{:.2}", x))
+                        .unwrap_or("-".into()),
                 ),
                 (
                     "市值",
@@ -2438,11 +2643,15 @@ impl App {
                 ),
                 (
                     "成交量",
-                    q.volume.map(|x| format!("{:.2}M", x / 1e6)).unwrap_or("-".into()),
+                    q.volume
+                        .map(|x| format!("{:.2}M", x / 1e6))
+                        .unwrap_or("-".into()),
                 ),
                 (
                     "平均量",
-                    q.avg_volume.map(|x| format!("{:.2}M", x / 1e6)).unwrap_or("-".into()),
+                    q.avg_volume
+                        .map(|x| format!("{:.2}M", x / 1e6))
+                        .unwrap_or("-".into()),
                 ),
                 (
                     "52週高／低",
@@ -2489,9 +2698,7 @@ impl App {
                         "{:.2} / {:.2} / {}",
                         m.sma20.unwrap_or(0.0),
                         m.sma50.unwrap_or(0.0),
-                        m.sma200
-                            .map(|x| format!("{:.2}", x))
-                            .unwrap_or("-".into())
+                        m.sma200.map(|x| format!("{:.2}", x)).unwrap_or("-".into())
                     ),
                 ),
                 ("趨勢偏向", m.trend_bias.clone()),
@@ -2525,10 +2732,22 @@ impl App {
             self.body(ui, &format!("{}. {}", i + 1, n));
         }
         self.sub(ui, "操作紀律（通用）");
-        self.body(ui, "• 趨勢跟隨：空頭排列下只做觀察單，多頭排列才提高倉位上限。");
-        self.body(ui, "• 價量：突破關鍵壓力需放量；跌破支撐放量則減碼優先於攤平。");
-        self.body(ui, "• 財報窗口：重大財報前控制敞口；財報後依 FCF／Cloud 利潤再決策。");
-        self.body(ui, "• 風險預算：單一個股新增資金分批，預留 20% 以上彈性資金。");
+        self.body(
+            ui,
+            "• 趨勢跟隨：空頭排列下只做觀察單，多頭排列才提高倉位上限。",
+        );
+        self.body(
+            ui,
+            "• 價量：突破關鍵壓力需放量；跌破支撐放量則減碼優先於攤平。",
+        );
+        self.body(
+            ui,
+            "• 財報窗口：重大財報前控制敞口；財報後依 FCF／Cloud 利潤再決策。",
+        );
+        self.body(
+            ui,
+            "• 風險預算：單一個股新增資金分批，預留 20% 以上彈性資金。",
+        );
     }
 
     fn ui_advice(&self, ui: &mut egui::Ui) {
@@ -2550,7 +2769,9 @@ impl App {
         }
         self.sub(ui, "價位框架（觀察用）");
         if let Some(ref b) = self.bundle {
-            if let (Some(lo), Some(hi), Some(last)) = (b.metrics.low, b.metrics.high, b.metrics.last_close) {
+            if let (Some(lo), Some(hi), Some(last)) =
+                (b.metrics.low, b.metrics.high, b.metrics.last_close)
+            {
                 self.body(ui, &format!(
                     "本所選時段低 {:.2}／高 {:.2}／最新 {:.2}；建議以 SMA20／50 與區間高低作為觀察，非預測目標價。",
                     lo, hi, last
@@ -2558,7 +2779,6 @@ impl App {
             }
         }
     }
-
 
     fn ui_dca(&self, ui: &mut egui::Ui) {
         self.h(ui, "定期定額（DCA）分析與建議");
@@ -2632,7 +2852,10 @@ impl App {
             ui.add_space(6.0);
         }
         self.sub(ui, "新增資金示意配置（可調）");
-        self.body(ui, "Q4 觀察／試探 15–25% → Q1 趨勢確認 30–35% → Q2 進展 20–30% → 保留 20%+ 彈性。");
+        self.body(
+            ui,
+            "Q4 觀察／試探 15–25% → Q1 趨勢確認 30–35% → Q2 進展 20–30% → 保留 20%+ 彈性。",
+        );
         self.body(ui, "若關鍵支撐失守或現金流／基本面惡化：暫停後續批次，不機械加碼。對齊卦象「有信而後進、有盛而知止」。");
     }
 
@@ -2647,7 +2870,10 @@ impl App {
                 self.body(ui, &format!("• {}", h));
             }
         } else {
-            self.body(ui, "請先執行「時段與擷取」，將依所選時段與個股即時起卦並結合均線／RSI 微調表述。");
+            self.body(
+                ui,
+                "請先執行「時段與擷取」，將依所選時段與個股即時起卦並結合均線／RSI 微調表述。",
+            );
         }
         self.sub(ui, "原則");
         self.body(ui, "有信而後進，有據而後守，有盛而知止。");
