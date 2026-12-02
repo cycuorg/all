@@ -45,6 +45,9 @@
 
 
 
+
+
+
 <p>all: <a href="https://cycu.org/all">https://cycu.org/all</a> (包羅萬象)</p>
 <p>health: <a href="https://cycu.org/health">https://cycu.org/health</a> (健康)</p>
 <p>recipes: <a href="https://cycu.org/recipes">https://cycu.org/recipes</a> (食譜)</p>
@@ -56,6 +59,9 @@
 <p>art: <a href="https://cycu.org/art">https://cycu.org/art</a> (藝術)</p>
 <p>易經: <a href="https://cycu.org/change">https://cycu.org/change</a> (易經)</p>
 <h1>啟動</h1>
+
+
+
 
 
 
@@ -476,6 +482,9 @@ EXIT
 
 
 
+
+
+
 <p>[[乾]]</p>
 <p>[[111011]]</p>
 <p class="gua-status" id="gua_status"><br></p>
@@ -608,6 +617,9 @@ EXIT
 })();
 </script>
 <h2>GOOG</h2>
+
+
+
 
 
 
@@ -2138,6 +2150,9 @@ EXIT
 
 
 
+
+
+
 <p><a href="/downloads/GOOG_stock_analysis.7z">GOOG_stock_analysis.7z</a></p>
 <p><a href="/downloads/tw_us_stock_analysis.7z">tw_us_stock_analysis.7z</a></p>
 <!-- MathJax Configuration -->
@@ -2735,7 +2750,96 @@ EXIT
 <li>建立 2027–2030 三種 AI 投資情境 樂觀、基準、悲觀。</li>
 <li>建立紅黃綠燈警戒系統 當增量 ROIC 下降、FCF 惡化或 Search 變現能力下降時，標記風險。</li>
 </ol>
+<h3>分析架構</h3>
+<p><a href="/downloads/tw_us_stock_analysis.7z">tw_us_stock_analysis.7z</a></p>
+<h4>一、現有分析項目詳細說明與可信度評估</h4>
+<p>本程式為 <strong>eframe/egui GUI</strong>，以 Yahoo Finance 公開 API 擷取美股／台股歷史 K 線與即時報價摘要，計算技術指標，並結合簡易規則引擎與「梅花易數變體」即時起卦，產出多層次分析。以下依功能拆解：</p>
+<h4>1. 資料擷取層</h4>
+<ul>
+<li><strong>來源</strong>：Yahoo Finance chart API（OHLCV + meta）+ quoteSummary（市值、本益比、EPS、52週高低等）。</li>
+<li><strong>時段</strong>：近1個月～5年，對應不同 interval。</li>
+<li><strong>處理</strong>：正規化台股代號（自動加 <code>.TW</code>）、合併 chart meta 與 summary。</li>
+<li><strong>可信度</strong>：中高。Yahoo 為市場最常用免費來源，日線級歷史資料穩定，但有延遲、偶發缺漏、盤中即時性有限。正式決策仍需核對公司 IR 與監管申報。程式已明確標示此風險。</li>
+</ul>
+<h4>2. 技術指標與曲線分析</h4>
+<ul>
+<li><strong>計算項目</strong>：期間報酬、最大回撤、年化已實現波動、SMA20/50/200、RSI(14)、量比、距52週高低%、多空排列傾向（trend_bias）。</li>
+<li><strong>曲線判讀</strong>：依均線位置、RSI、量能、K線相對位置給出綜合趨勢與行動建議。</li>
+<li><strong>詳細判讀</strong>：趨勢說明、白話解說、投資建議框架、觀察重點。</li>
+<li><strong>可信度</strong>：中。指標本身為標準計算，透明可重現。問題在於<strong>滯後性</strong>與「訊號混雜時的解釋空間」。長期獲利者不會把單一指標當聖盃，而是當「節奏與風險提示」工具。程式已強調技術只處理機率與節奏，不能取代基本面。</li>
+</ul>
+<h4>3. 專業面分析</h4>
+<ul>
+<li>顯示市值、本益比、量能、距高點、趨勢判定，並給出檢查清單（成長可持續性、ROIC、現金流、競爭格局等）。</li>
+<li><strong>可信度</strong>：中。能提醒投資者關注關鍵基本面維度，但程式本身<strong>沒有</strong>深度財報解析或護城河評分模型。真正的專業判斷仍需人工閱讀年報／法說。</li>
+</ul>
+<h4>4. 客觀建議與風險提示</h4>
+<ul>
+<li>依報酬、RSI、均線結構、回撤、現價相對區間中位自動生成建議與風險條目。</li>
+<li><strong>可信度</strong>：中。規則清晰、可預期，但屬「啟發式」而非統計回測優化。適合作為思考起點。</li>
+</ul>
+<h4>5. 定期定額（DCA）分析</h4>
+<ul>
+<li>模擬區間內等額買入的平均成本 vs 期末價。</li>
+<li>綜合評分（回撤、波動、RSI、結構、卦象）後給出「適合／謹慎／暫緩」結論、節奏建議與成對原因。</li>
+<li><strong>可信度</strong>：中高（就工具定位而言）。DCA 是對抗行為偏差的有效紀律工具，尤其在優質標的上。程式正確指出：定額無法對沖企業價值惡化，需設定暫停條件與權重上限。</li>
+</ul>
+<h4>6. 各季出手建議</h4>
+<ul>
+<li>依當前時間 + 技術結構 + 卦象主題，動態生成未來數季的 stance、actions、watch 重點。</li>
+<li><strong>可信度</strong>：低～中。有助於建立「分批 + 驗證」的節奏思維，但季度標籤與內容偏模板化，實際執行仍需結合最新財報與產業數據。</li>
+</ul>
+<h4>7. 易經卜卦框架</h4>
+<ul>
+<li>以代號字元和 + 時段序 + 日期時分做種子，定上下卦與動爻，再依技術指標微調解讀。</li>
+<li>主題對應部位節奏（中孚→先守信驗證、晉→順勢推進等）。</li>
+<li><strong>可信度（作為預測工具）</strong>：低。這是確定性偽隨機 + 規則微調，非傳統卜卦，也無法預測股價。</li>
+<li><strong>作為心理／節奏框架</strong>：有一定價值。可幫助投資者在情緒化時刻「慢下來、先驗證再行動」，與長期紀律投資的精神相容。程式已反覆強調「僅供研究教育框架，不構成投資建議」。</li>
+</ul>
+<p><strong>整體定位正確</strong>：研究教育工具，而非黑箱交易訊號。最大風險是使用者過度依賴規則輸出，而忽略對生意本質的理解。</p>
+<hr>
+<h4>二、以長期獲利操盤視角強化的內容（已寫入程式）</h4>
+<p>我以「多年美股 + 台股長期持有並實際獲利」的視角，強化了以下面向（非短線預測，而是提高長期勝率的紀律與思維）：</p>
+<ol>
+<li>
+<p><strong>選股質量優先於時機</strong><br> 強調護城河、可持續 ROIC、自由現金流、管理層資本配置。定額再好，標的差時間反而成為敵人。</p>
+</li>
+<li>
+<p><strong>部位與風險管理</strong></p>
+<ul>
+<li>單一標的建議佔總投資組合 8–15%（視信心與波動調整）。</li>
+<li>新增資金嚴格分批（單筆新倉通常 ≤ 新增資金 25–30%）。</li>
+<li>事先定義可承受最大回撤與應對規則。</li>
+<li>避免高槓桿做長期持有。</li>
+</ul>
+</li>
+<li>
+<p><strong>估值與安全邊際意識</strong><br> 本益比解讀更細緻（&gt;40 需極強成長支撐；便宜不代表值得）。接近52週高時提醒再平衡；深度回檔且基本面未惡化時，定額／分批有較佳安全邊際。</p>
+</li>
+<li>
+<p><strong>DCA 的正確定位</strong><br> 對抗「只敢在漲時買」的行為偏差；設定暫停／減額條件與目標權重上限；品質 &gt; 時機。</p>
+</li>
+<li>
+<p><strong>技術與卦象的定位</strong><br> 明確降級為「節奏與心理框架」，真正優勢來自對公司與產業的深度理解 + 紀律執行。</p>
+</li>
+<li>
+<p><strong>其他實務提醒</strong><br> 匯率（台股投資者持有美股）、稅務、資料延遲、每季重估、財報前縮小新倉等。</p>
+</li>
+<li>
+<p><strong>熱門股清單修正</strong><br> 移除無效的 <code>ANT</code>（Anthropic），加入 PLTR、BRK-B、JPM 等實際可交易標的，並優化名稱。</p>
+</li>
+</ol>
+<p>版本升至 <strong>0.4.0</strong>，頂部說明與專業面、客觀建議、DCA 文字皆已更新為更貼近長期獲利者思維的表述。</p>
+<hr>
+<h4>使用提醒（與程式內一致）</h4>
+<ul>
+<li>本工具<strong>僅供研究教育</strong>，不構成投資建議。</li>
+<li>歷史資料與技術指標無法保證未來表現。</li>
+<li>真正長期獲利的核心仍是：<strong>選對優質生意、在合理價格分批買入、讓時間複利、嚴格控管風險與行為偏差</strong>。</li>
+</ul>
+<p>修改後的 ZIP 已準備好，可直接下載使用。若需要再針對特定模組（例如更動態的季度生成、增加更多基本面欄位、或台股專屬提醒）進一步調整，請告知。</p>
 <h3>GOOG_數據</h3>
+
 <p>研究美股 <strong>GOOG（Alphabet Inc.，Google 母公司）</strong>，在建立一套以 <strong>公司原始營業紀錄、財務申報、管理階層策略說明、產業研究及競爭環境資料</strong> 為核心的 PDF 資料庫。</p>
 <p>Alphabet 的研究價值在於：它不只是搜尋引擎公司，還同時經營 Google Search、YouTube、Android、Google Cloud、Google Play、訂閱服務、AI 模型與基礎設施，以及其他長期投資項目。因此，研究 GOOG 時，必須同時了解各業務的營收、獲利、資本支出、競爭優勢與未來投資方向。</p>
 <p><a href="https://abc.xyz/investor/earnings/">Earning</a> Slides:</p>
@@ -2844,7 +2948,7 @@ EXIT
 </ul>
 <p>這些內容往往能補足 10-K 沒有詳細說明的業務規劃。</p>
 <h4><strong>三、各事業部門的專業研究資料</strong></h4>
-<p>我認為這一類最適合深入研究 Alphabet 未來的競爭力。不能只看公司總營收，必須把各個業務拆開來研究。</p>
+<p>這一類最適合深入研究 Alphabet 未來的競爭力。不能只看公司總營收，必須把各個業務拆開來研究。</p>
 <table>
 <thead>
 <tr>
@@ -3187,6 +3291,9 @@ EXIT
 
 
 
+
+
+
 <p>將以下 html 放入頁面標題下方，就可用來 render LaTeX markdown 格式的數學 Equations。</p>
 <pre class="brush:html;auto-links:false;toolbar:false" contenteditable="false">    &lt;!-- MathJax Configuration --&gt;
     &lt;script&gt;
@@ -3208,6 +3315,9 @@ EXIT
     &lt;/script&gt;</pre>
 <p><br></p>
 <h1>股票</h1>
+
+
+
 
 
 
@@ -6211,6 +6321,9 @@ window.MathJax = {
 
 
 
+
+
+
 <p>以科學與數據分析的角度評估股票買賣時機，市場主要結合基本面（價值評估）、技術面（統計與動能）與籌碼／市場微結構（資金流向）三大維度的客觀數據，透過統計模型或量化規則尋找具備正期望值的交易訊號。</p>
 <p>一、 常用數據來源（輸入變數）</p>
 <p>在進行數據分析前，通常會彙整以下四類結構化與非結構化數據：</p>
@@ -6282,6 +6395,9 @@ window.MathJax = {
 
 
 
+
+
+
 <p>OHLCV 是金融市場與量化分析中最基礎的價量時間序列數據，由五個英文單字的首字母縮寫組成，用來完整記錄一檔股票在「特定時間週期（如 1 分鐘、1 天、1 週）」內的交易全貌。</p>
 <p>OHLCV 的五個組成項目</p>
 <table border="1" cellpadding="8" cellspacing="0" style="border-collapse: collapse; width: 100%; text-align: left;">
@@ -6331,6 +6447,9 @@ window.MathJax = {
 <p>• 還原價（Adjusted OHLC）：在進行長期數據分析或回測時，除權息或股票分割會讓價格出現人為跳空。專業分析通常會使用「還原開高低收（Adjusted OHLC）」，將配股配息的價值加回歷史股價中，才能算出真實的投資報酬率。</p>
 <p>• 衍生指標基礎：幾乎所有技術指標都是由 OHLCV 透過數學公式推導出來的，例如移動平均線（MA）主要使用 C（收盤價），而計算波動度的 ATR（真實波動幅度均值） 則需要同時用到 H、L、C 三個數據。</p>
 <h1>Prog</h1>
+
+
+
 
 
 

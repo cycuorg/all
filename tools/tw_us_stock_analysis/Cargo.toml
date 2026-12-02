@@ -1,8 +1,8 @@
 [package]
-name = "goog_zhongfu_jin_analysis"
-version = "0.3.0"
+name = "stock_analysis_gui"
+version = "0.4.0"
 edition = "2021"
-description = "GOOG 風澤中孚→火地晉分析：可選時段、公開數據擷取、計算與圖表"
+description = "美股／台股公開數據分析 GUI：技術指標、專業面、定期定額、各季建議與易經卦象框架（研究教育用）"
 authors = ["Grok Analysis"]
 license = "MIT"
 rust-version = "1.80"

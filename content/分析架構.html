@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta property="head" content="H1">
+<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<title>分析架構</title>
+
+<link rel="stylesheet" href="./../static/chimper/fonts/icomoon/style.css">
+<link rel="stylesheet" href="./../static/chimper/css/bootstrap.min.css">
+<link rel="stylesheet" href="./../static/chimper/css/magnific-popup.css">
+<link rel="stylesheet" href="./../static/chimper/css/jquery-ui.css">
+<link rel="stylesheet" href="./../static/chimper/css/owl.carousel.min.css">
+<link rel="stylesheet" href="./../static/chimper/css/owl.theme.default.min.css">
+<link rel="stylesheet" href="./../static/chimper/css/bootstrap-datepicker.css">
+<link rel="stylesheet" href="./../static/chimper/fonts/flaticon/font/flaticon.css">
+<link rel="stylesheet" href="./../static/chimper/css/aos.css">
+<link rel="stylesheet" href="./../static/chimper/css/style.css">
+<link rel="shortcut icon" href="./../static/favicons.png">
+
+<style type="text/css">
+.site-section { background-color: #FFFF; padding: 40px 40px; }
+body > div > div.dropdown.open { display: block; }
+img.add_border { border: 3px solid blue; }
+
+.page-navigation {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    box-sizing: border-box;
+    gap: 20px;
+    margin: 24px 0;
+    padding: 12px 0;
+    border-top: 1px solid #ddd;
+    border-bottom: 1px solid #ddd;
+}
+
+.page-navigation .previous {
+    flex: 1 1 50%;
+    min-width: 0;
+    margin-right: auto;
+    text-align: left;
+}
+
+.page-navigation .next {
+    flex: 1 1 50%;
+    min-width: 0;
+    margin-left: auto;
+    text-align: right;
+}
+
+.page-navigation a {
+    display: inline-block;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+.page-navigation a:hover {
+    text-decoration: underline;
+}
+</style>
+
+<script src="./../static/chimper/js/jquery-3.3.1.min.js"></script>
+<link rel="stylesheet" href="./../static/tipuesearch/css/normalize.min.css">
+<script src="./../static/tipuesearch/tipuesearch_set.js"></script>
+<script src="tipuesearch_content.js"></script>
+<link rel="stylesheet" href="./../static/tipuesearch/css/tipuesearch.css">
+<script src="./../static/tipuesearch/tipuesearch.js"></script>
+
+<script>
+function doSearch() {
+    if (window.jQuery && jQuery.fn.tipuesearch) {
+        jQuery('#tipue_search_input').tipuesearch({
+            newWindow: true,
+            minimumLength: 2,
+            wholeWords: false
+        });
+    }
+}
+
+if (window.jQuery) {
+    jQuery(document).ready(doSearch);
+}
+</script>
+
+<script type="text/javascript" src="./../static/syntaxhighlighter/shCore.js"></script>
+<script type="text/javascript" src="./../static/syntaxhighlighter/shBrushBash.js"></script>
+<script type="text/javascript" src="./../static/syntaxhighlighter/shBrushDiff.js"></script>
+<script type="text/javascript" src="./../static/syntaxhighlighter/shBrushJScript.js"></script>
+<script type="text/javascript" src="./../static/syntaxhighlighter/shBrushJava.js"></script>
+<script type="text/javascript" src="./../static/syntaxhighlighter/shBrushPython.js"></script>
+<script type="text/javascript" src="./../static/syntaxhighlighter/shBrushSql.js"></script>
+<script type="text/javascript" src="./../static/syntaxhighlighter/shBrushHaxe.js"></script>
+<script type="text/javascript" src="./../static/syntaxhighlighter/shBrushXml.js"></script>
+<script type="text/javascript" src="./../static/syntaxhighlighter/shBrushPhp.js"></script>
+<script type="text/javascript" src="./../static/syntaxhighlighter/shBrushPowerShell.js"></script>
+<script type="text/javascript" src="./../static/syntaxhighlighter/shBrushLua.js"></script>
+<script type="text/javascript" src="./../static/syntaxhighlighter/shBrushMojo.js"></script>
+<script type="text/javascript" src="./../static/syntaxhighlighter/shBrushWbt.js"></script>
+<script type="text/javascript" src="./../static/syntaxhighlighter/shBrushCpp.js"></script>
+<script type="text/javascript" src="./../static/syntaxhighlighter/shBrushCss.js"></script>
+<script type="text/javascript" src="./../static/syntaxhighlighter/shBrushCSharp.js"></script>
+<script type="text/javascript" src="./../static/syntaxhighlighter/shBrushDart.js"></script>
+<script type="text/javascript" src="./../static/syntaxhighlighter/shBrushRust.js"></script>
+<link type="text/css" rel="stylesheet" href="./../static/syntaxhighlighter/css/shCoreDefault.css">
+<style>
+pre, pre code, .syntaxhighlighter .line, .syntaxhighlighter table td.code .line {
+  white-space: pre !important; word-wrap: normal !important; word-break: normal !important;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+<div class="site-wrap">
+
+<div class="site-mobile-menu">
+  <div class="site-mobile-menu-header">
+    <div class="site-mobile-menu-close mt-3">
+      <span class="icon-close2 js-menu-toggle"></span>
+    </div>
+  </div>
+  <div class="site-mobile-menu-body"></div>
+</div>
+
+<header class="site-navbar py-4 bg-white" role="banner">
+  <div class="container">
+    <div class="row align-items-center">
+      <h1>包羅萬象</h1>
+
+      <div class="pl-4">
+        <form action="#" onsubmit="return false;">
+          <input type="text"
+                 placeholder="Search"
+                 name="q"
+                 id="tipue_search_input"
+                 pattern=".{2,}"
+                 title="At least 2 characters">
+        </form>
+      </div>
+
+      <div class="col-12 col-md-10 d-none d-xl-block">
+        <nav class="site-navigation position-relative text-right" role="navigation">
+          <ul class="site-menu js-clone-nav mr-auto d-none d-lg-block">
+<li class="active has-children">
+<a href="index.html">Home</a>
+<ul class="dropdown">
+<li><a href="sitemap.html">SMap</a></li>
+</ul>
+</li>
+<li><a href="About.html">About</a></li>
+<li><a href="啟動.html">啟動</a></li>
+<li class="has-children"><a href="new.html">new</a><ul class="dropdown">
+<li class="has-children"><a href="GOOG.html">GOOG</a><ul class="dropdown">
+<li><a href="GOOG_分析.html">GOOG_分析</a></li>
+<li><a href="分析架構.html">分析架構</a></li>
+<li><a href="GOOG_數據.html">GOOG_數據</a></li>
+</ul>
+</li>
+<li><a href="math_eq.html">math_eq</a></li>
+</ul>
+</li>
+<li><a href="股票.html">股票</a></li>
+<li class="has-children"><a href="股票分析.html">股票分析</a><ul class="dropdown">
+<li><a href="價量數據.html">價量數據</a></li>
+</ul>
+</li>
+<li><a href="Prog.html">Prog</a></li>
+</ul>
+
+        </nav>
+      </div>
+
+      <div class="d-inline-block d-xl-none ml-md-0 mr-auto py-3"
+           style="position: relative; top: 3px;">
+        <a href="#" class="site-menu-toggle js-menu-toggle text-black">
+          <span class="icon-menu h3"></span>
+        </a>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div id="tipue_search_content">
+<h1>分析架構</h1>
+<nav class="page-navigation" aria-label="Page navigation">
+<div class="previous">&lt;&lt; <a href="GOOG_分析.html">Previous: GOOG_分析</a></div>
+<div class="next"><a href="GOOG_數據.html">Next: GOOG_數據</a> &gt;&gt;</div>
+</nav>
+
+<p><a href="./../downloads/tw_us_stock_analysis.7z">tw_us_stock_analysis.7z</a></p>
+<h4>一、現有分析項目詳細說明與可信度評估</h4>
+<p>本程式為 <strong>eframe/egui GUI</strong>，以 Yahoo Finance 公開 API 擷取美股／台股歷史 K 線與即時報價摘要，計算技術指標，並結合簡易規則引擎與「梅花易數變體」即時起卦，產出多層次分析。以下依功能拆解：</p>
+<h4>1. 資料擷取層</h4>
+<ul>
+<li><strong>來源</strong>：Yahoo Finance chart API（OHLCV + meta）+ quoteSummary（市值、本益比、EPS、52週高低等）。</li>
+<li><strong>時段</strong>：近1個月～5年，對應不同 interval。</li>
+<li><strong>處理</strong>：正規化台股代號（自動加 <code>.TW</code>）、合併 chart meta 與 summary。</li>
+<li><strong>可信度</strong>：中高。Yahoo 為市場最常用免費來源，日線級歷史資料穩定，但有延遲、偶發缺漏、盤中即時性有限。正式決策仍需核對公司 IR 與監管申報。程式已明確標示此風險。</li>
+</ul>
+<h4>2. 技術指標與曲線分析</h4>
+<ul>
+<li><strong>計算項目</strong>：期間報酬、最大回撤、年化已實現波動、SMA20/50/200、RSI(14)、量比、距52週高低%、多空排列傾向（trend_bias）。</li>
+<li><strong>曲線判讀</strong>：依均線位置、RSI、量能、K線相對位置給出綜合趨勢與行動建議。</li>
+<li><strong>詳細判讀</strong>：趨勢說明、白話解說、投資建議框架、觀察重點。</li>
+<li><strong>可信度</strong>：中。指標本身為標準計算，透明可重現。問題在於<strong>滯後性</strong>與「訊號混雜時的解釋空間」。長期獲利者不會把單一指標當聖盃，而是當「節奏與風險提示」工具。程式已強調技術只處理機率與節奏，不能取代基本面。</li>
+</ul>
+<h4>3. 專業面分析</h4>
+<ul>
+<li>顯示市值、本益比、量能、距高點、趨勢判定，並給出檢查清單（成長可持續性、ROIC、現金流、競爭格局等）。</li>
+<li><strong>可信度</strong>：中。能提醒投資者關注關鍵基本面維度，但程式本身<strong>沒有</strong>深度財報解析或護城河評分模型。真正的專業判斷仍需人工閱讀年報／法說。</li>
+</ul>
+<h4>4. 客觀建議與風險提示</h4>
+<ul>
+<li>依報酬、RSI、均線結構、回撤、現價相對區間中位自動生成建議與風險條目。</li>
+<li><strong>可信度</strong>：中。規則清晰、可預期，但屬「啟發式」而非統計回測優化。適合作為思考起點。</li>
+</ul>
+<h4>5. 定期定額（DCA）分析</h4>
+<ul>
+<li>模擬區間內等額買入的平均成本 vs 期末價。</li>
+<li>綜合評分（回撤、波動、RSI、結構、卦象）後給出「適合／謹慎／暫緩」結論、節奏建議與成對原因。</li>
+<li><strong>可信度</strong>：中高（就工具定位而言）。DCA 是對抗行為偏差的有效紀律工具，尤其在優質標的上。程式正確指出：定額無法對沖企業價值惡化，需設定暫停條件與權重上限。</li>
+</ul>
+<h4>6. 各季出手建議</h4>
+<ul>
+<li>依當前時間 + 技術結構 + 卦象主題，動態生成未來數季的 stance、actions、watch 重點。</li>
+<li><strong>可信度</strong>：低～中。有助於建立「分批 + 驗證」的節奏思維，但季度標籤與內容偏模板化，實際執行仍需結合最新財報與產業數據。</li>
+</ul>
+<h4>7. 易經卜卦框架</h4>
+<ul>
+<li>以代號字元和 + 時段序 + 日期時分做種子，定上下卦與動爻，再依技術指標微調解讀。</li>
+<li>主題對應部位節奏（中孚→先守信驗證、晉→順勢推進等）。</li>
+<li><strong>可信度（作為預測工具）</strong>：低。<strong>這是確定性偽隨機 + 規則微調，非傳統卜卦，也無法預測股價</strong>。</li>
+<li><strong>作為心理／節奏框架</strong>：有一定價值。可幫助投資者在情緒化時刻「慢下來、先驗證再行動」，與長期紀律投資的精神相容。程式已反覆強調「僅供研究教育框架，不構成投資建議」。</li>
+</ul>
+<p><strong>整體定位正確</strong>：研究教育工具，而非黑箱交易訊號。最大風險是使用者過度依賴規則輸出，而忽略對生意本質的理解。</p>
+<hr>
+<h4>二、以長期獲利操盤視角強化的內容</h4>
+<p>以「多年美股 + 台股長期持有並實際獲利」的視角，強化了以下面向（非短線預測，而是提高長期勝率的紀律與思維）：</p>
+<ol>
+<li>
+<p><strong>選股質量優先於時機</strong><br> 強調護城河、可持續 ROIC、自由現金流、管理層資本配置。定額再好，標的差時間反而成為敵人。</p>
+</li>
+<li>
+<p><strong>部位與風險管理</strong></p>
+<ul>
+<li>單一標的建議佔總投資組合 8–15%（視信心與波動調整）。</li>
+<li>新增資金嚴格分批（單筆新倉通常 ≤ 新增資金 25–30%）。</li>
+<li>事先定義可承受最大回撤與應對規則。</li>
+<li>避免高槓桿做長期持有。</li>
+</ul>
+</li>
+<li>
+<p><strong>估值與安全邊際意識</strong><br> 本益比解讀更細緻（&gt;40 需極強成長支撐；便宜不代表值得）。接近52週高時提醒再平衡；深度回檔且基本面未惡化時，定額／分批有較佳安全邊際。</p>
+</li>
+<li>
+<p><strong>DCA 的正確定位</strong><br> 對抗「只敢在漲時買」的行為偏差；設定暫停／減額條件與目標權重上限；品質 &gt; 時機。</p>
+</li>
+<li>
+<p><strong>技術與卦象的定位</strong><br> 明確降級為「節奏與心理框架」，真正優勢來自對公司與產業的深度理解 + 紀律執行。</p>
+</li>
+<li>
+<p><strong>其他實務提醒</strong><br> <strong>匯率（台股投資者持有美股）、稅務、資料延遲、每季重估、財報前縮小新倉等</strong>。</p>
+</li>
+<li>
+<p><strong>熱門股清單修正</strong><br> 移除無效的 <code>ANT</code>（Anthropic），加入 PLTR、BRK-B、JPM 等實際可交易標的，並優化名稱。</p>
+</li>
+</ol>
+<hr>
+<h4>使用提醒</h4>
+<ul>
+<li>本工具<strong>僅供研究教育</strong>，不構成投資建議。</li>
+<li>歷史資料與技術指標無法保證未來表現。</li>
+<li>真正長期獲利的核心仍是：<strong>選對優質生意、在合理價格分批買入、讓時間複利、嚴格控管風險與行為偏差</strong>。</li>
+</ul>
+<nav class="page-navigation" aria-label="Page navigation">
+<div class="previous">&lt;&lt; <a href="GOOG_分析.html">Previous: GOOG_分析</a></div>
+<div class="next"><a href="GOOG_數據.html">Next: GOOG_數據</a> &gt;&gt;</div>
+</nav>
+<script>
+(function(){
+  function restorePreNewlines(){
+    var nodes=document.querySelectorAll('pre');
+    for(var i=0;i<nodes.length;i++){
+      var pre=nodes[i], html=pre.innerHTML;
+      if(!html) continue;
+      var fixed=html.replace(/<br\s*\/?\s*(?:\s[^>]*)?>/gi,'\n').replace(/\r\n/g,'\n').replace(/\r/g,'\n');
+      if(fixed!==html) pre.innerHTML=fixed;
+    }
+  }
+  function run(){
+    restorePreNewlines();
+    if(!window.SyntaxHighlighter) return;
+    try{
+      if(SyntaxHighlighter.config){ SyntaxHighlighter.config.bloggerMode=true; SyntaxHighlighter.config.stripBrs=false; }
+      if(typeof SyntaxHighlighter.all==='function') SyntaxHighlighter.all();
+    }catch(e){}
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',run,{once:true});
+  else run();
+})();
+</script>
+</div><!-- /tipue_search_content -->
+
+<div class="container">
+  <div class="row pt-3 mx-auto">
+    <p>
+      Copyright &copy;<script>document.write(new Date().getFullYear());</script>
+      All rights reserved |
+      <i class="icon-heart" aria-hidden="true"></i>
+      by <a href="https://colorlib.com" target="_blank">Colorlib</a>
+    </p>
+  </div>
+</div>
+
+</div><!-- /site-wrap -->
+
+<script src="./../static/chimper/js/jquery-migrate-3.0.1.min.js"></script>
+<script src="./../static/chimper/js/jquery-ui.js"></script>
+<script src="./../static/chimper/js/popper.min.js"></script>
+<script src="./../static/chimper/js/bootstrap.min.js"></script>
+<script src="./../static/chimper/js/owl.carousel.min.js"></script>
+<script src="./../static/chimper/js/jquery.stellar.min.js"></script>
+<script src="./../static/chimper/js/jquery.countdown.min.js"></script>
+<script src="./../static/chimper/js/jquery.magnific-popup.min.js"></script>
+<script src="./../static/chimper/js/bootstrap-datepicker.min.js"></script>
+<script src="./../static/chimper/js/aos.js"></script>
+<script src="./../static/chimper/js/main.js"></script>
+</body>
+</html>
