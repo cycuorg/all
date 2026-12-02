@@ -1,9 +1,10 @@
-//! 美股／台股公開數據分析 GUI (v0.5)
+//! 美股／台股公開數據分析 GUI (v0.6.1)
 //! - 美股／台股分頁；熱門股下拉選單；可自填代號
 //! - 可選分析時段、Yahoo 公開數據擷取、技術指標計算與圖表
 //! - 圖表 X 軸年月日；滑鼠懸停顯示該日股價／成交量
 //! - 專業面分析（長期投資者視角 + 波動率部位建議 + 市場別提醒）
 //! - 定期定額評估、動態各季出手建議
+//! - 公開文件與投資評估連結頁（SEC EDGAR / MOPS 等權威來源）
 //! - 依所選時段與個股即時卜卦（梅花易數變體）作為節奏與心理框架
 //! 僅供研究教育用途，不構成任何投資建議。真實優勢來自對生意本質的理解 + 紀律。
 
@@ -2266,7 +2267,7 @@ enum Tab {
     Dca,
     Quarterly,
     Hexagram,
-    Sources,
+    Sources, // 公開文件與投資評估連結
 }
 
 impl Tab {
@@ -2281,7 +2282,7 @@ impl Tab {
             Tab::Dca => "定期定額分析",
             Tab::Quarterly => "各季出手建議",
             Tab::Hexagram => "卦象框架",
-            Tab::Sources => "資料來源",
+            Tab::Sources => "公開文件連結",
         }
     }
 }
@@ -3015,16 +3016,211 @@ impl App {
     }
 
     fn ui_sources(&self, ui: &mut egui::Ui) {
-        self.h(ui, "資料來源");
-        self.body(ui, "Yahoo Finance chart／quoteSummary｜SEC EDGAR（美股）");
-        if let Some(ref b) = self.bundle {
-            for (n, u) in &b.source_urls {
-                self.body(ui, &format!("{} — {}", n, u));
+        self.h(ui, "公開文件與投資評估連結");
+        self.body(
+            ui,
+            "選定個股後，以下為可點擊連結（藍色文字）。點擊後會以您電腦預設的瀏覽器開啟對應網頁，可直接閱讀或下載公開文件。建議優先閱讀最新年報／季報、現金流量表、重大訊息與法說會資料。僅供研究教育。",
+        );
+
+        let ticker = self.ticker.trim().to_uppercase();
+        if ticker.is_empty() {
+            self.body(ui, "請先在「時段與擷取」選擇或輸入代號後再查看本頁。");
+            return;
+        }
+
+        // 顯示目前標的
+        let name = self
+            .bundle
+            .as_ref()
+            .map(|b| b.quote.name.clone())
+            .filter(|n| !n.is_empty())
+            .unwrap_or_else(|| ticker.clone());
+        self.sub(ui, &format!("目前標的：{}（{}）｜市場：{}", ticker, name, self.market.label()));
+
+        // 可點擊連結：使用 egui::hyperlink_to，點擊後由作業系統以預設瀏覽器開啟
+        let show_link = |ui: &mut egui::Ui, title: &str, url: &str| {
+            ui.horizontal_wrapped(|ui| {
+                ui.label(RichText::new("• ").size(self.s(13.0)));
+                // 標題可點擊開啟
+                ui.hyperlink_to(
+                    RichText::new(title)
+                        .size(self.s(13.5))
+                        .color(Color32::from_rgb(20, 80, 160))
+                        .strong(),
+                    url,
+                );
+            });
+            // 完整 URL 也可點擊（方便確認或右鍵複製）
+            ui.horizontal_wrapped(|ui| {
+                ui.add_space(16.0);
+                ui.hyperlink_to(
+                    RichText::new(url)
+                        .size(self.s(11.5))
+                        .color(Color32::from_rgb(70, 110, 170)),
+                    url,
+                );
+            });
+            ui.add_space(3.0);
+        };
+
+        match self.market {
+            Market::US => {
+                self.sub(ui, "一、Yahoo Finance（快速概覽與財務數據）");
+                show_link(ui, "公司總覽", &format!("https://finance.yahoo.com/quote/{}", ticker));
+                show_link(ui, "損益表／資產負債表／現金流量（Financials）", &format!("https://finance.yahoo.com/quote/{}/financials", ticker));
+                show_link(ui, "分析師預估與成長（Analysis）", &format!("https://finance.yahoo.com/quote/{}/analysis", ticker));
+                show_link(ui, "機構持股與內部人（Holders）", &format!("https://finance.yahoo.com/quote/{}/holders", ticker));
+                show_link(ui, "公司簡介與產業（Profile）", &format!("https://finance.yahoo.com/quote/{}/profile", ticker));
+                show_link(ui, "關鍵統計與估值指標（Key Statistics）", &format!("https://finance.yahoo.com/quote/{}/key-statistics", ticker));
+
+                self.sub(ui, "二、SEC EDGAR（美國證交會正式申報文件，最權威）");
+                show_link(
+                    ui,
+                    "公司全部申報文件搜尋（建議從這裡找最新 10-K／10-Q／8-K）",
+                    &format!(
+                        "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK={}&type=&dateb=&owner=include&count=40",
+                        ticker
+                    ),
+                );
+                show_link(
+                    ui,
+                    "最新年度報告 10-K（年報）",
+                    &format!(
+                        "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK={}&type=10-K&dateb=&owner=include&count=10",
+                        ticker
+                    ),
+                );
+                show_link(
+                    ui,
+                    "最新季報 10-Q",
+                    &format!(
+                        "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK={}&type=10-Q&dateb=&owner=include&count=10",
+                        ticker
+                    ),
+                );
+                show_link(
+                    ui,
+                    "重大事件 8-K（即時重大訊息）",
+                    &format!(
+                        "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK={}&type=8-K&dateb=&owner=include&count=20",
+                        ticker
+                    ),
+                );
+                show_link(
+                    ui,
+                    "委託書 DEF 14A（股東會／高管薪酬／公司治理）",
+                    &format!(
+                        "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK={}&type=DEF+14A&dateb=&owner=include&count=10",
+                        ticker
+                    ),
+                );
+                show_link(ui, "SEC EDGAR 全文搜尋首頁", "https://www.sec.gov/edgar/search/");
+
+                self.sub(ui, "三、其他公開量化／基本面來源（輔助）");
+                show_link(ui, "Macrotrends（長期財務趨勢圖，方便看歷史成長與 ROIC）", &format!("https://www.macrotrends.net/stocks/charts/{}/{}", ticker.to_lowercase(), ticker.to_lowercase()));
+                show_link(ui, "公司官方 Investor Relations（通常可從 Yahoo Profile 或 Google「{ticker} investor relations」找到）", &format!("https://www.google.com/search?q={}+investor+relations", ticker));
+
+                self.sub(ui, "四、評估可投資性時建議優先閱讀順序");
+                self.body(ui, "1. 最新 10-K（年報）→ 商業模式、風險因素、現金流、競爭與護城河描述");
+                self.body(ui, "2. 最近幾季 10-Q + 最新 8-K → 近期營運變化與重大事件");
+                self.body(ui, "3. 現金流量表與自由現金流趨勢（Yahoo Financials 或 10-K）");
+                self.body(ui, "4. 機構持股變化與內部人交易（Holders）");
+                self.body(ui, "5. 估值是否合理（PE、PS、FCF yield 相對成長）");
+            }
+            Market::TW => {
+                // 台股代號通常為純數字 + .TW
+                let code = ticker
+                    .trim_end_matches(".TW")
+                    .trim_end_matches(".TWO")
+                    .to_string();
+                let code = if code.is_empty() { ticker.clone() } else { code };
+
+                self.sub(ui, "一、公開資訊觀測站（MOPS，台灣最權威公開資訊）");
+                show_link(
+                    ui,
+                    "公司基本資料與最新公告入口（輸入代號後查詢）",
+                    "https://mops.twse.com.tw/mops/web/t05st03",
+                );
+                show_link(
+                    ui,
+                    "財務報表（資產負債表／綜合損益／現金流量）查詢入口",
+                    "https://mops.twse.com.tw/mops/web/t163sb15",
+                );
+                show_link(
+                    ui,
+                    "每月營業收入（營收）",
+                    "https://mops.twse.com.tw/mops/web/t05st10_ifrs",
+                );
+                show_link(
+                    ui,
+                    "重大訊息／即時重大訊息",
+                    "https://mops.twse.com.tw/mops/web/t05st01",
+                );
+                show_link(
+                    ui,
+                    "股東會相關資料（年報、議事手冊、股東會議案）",
+                    "https://mops.twse.com.tw/mops/web/t05st09_1",
+                );
+                show_link(
+                    ui,
+                    "法人說明會（法說會）相關資料",
+                    "https://mops.twse.com.tw/mops/web/t100sb07_1",
+                );
+                show_link(
+                    ui,
+                    "公開資訊觀測站首頁（可直接輸入代號查詢）",
+                    "https://mops.twse.com.tw/mops/web/index",
+                );
+                self.body(
+                    ui,
+                    &format!(
+                        "提示：進入上述頁面後，於「公司代號」欄位輸入「{}」即可查詢該公司最新公開文件。",
+                        code
+                    ),
+                );
+
+                self.sub(ui, "二、台灣證券交易所與其他");
+                show_link(
+                    ui,
+                    "證交所個股日成交資訊（歷史量價）",
+                    &format!("https://www.twse.com.tw/zh/trading/historical/stock-day.html?stockNo={}", code),
+                );
+                show_link(
+                    ui,
+                    "Yahoo 台股頁面（快速財務與新聞）",
+                    &format!("https://tw.stock.yahoo.com/quote/{}", ticker),
+                );
+                show_link(
+                    ui,
+                    "Yahoo Finance 國際版（同一代號）",
+                    &format!("https://finance.yahoo.com/quote/{}", ticker),
+                );
+
+                self.sub(ui, "三、評估可投資性時建議優先閱讀順序（台股）");
+                self.body(ui, "1. 最新年報與最近季報（綜合損益、現金流量、資產負債）");
+                self.body(ui, "2. 每月營收與法說會簡報／逐字稿（了解管理層對未來展望）");
+                self.body(ui, "3. 重大訊息（是否有重大投資、訴訟、客戶集中、產能變化）");
+                self.body(ui, "4. 股東會年報中的「風險事項」與「未來展望」章節");
+                self.body(ui, "5. 產業地位、客戶結構、毛利率與 ROE／ROIC 長期趨勢");
+                self.body(ui, "6. 注意匯率、外資持股變化與單一產業（半導體）集中風險");
             }
         }
+
+        // 本程式擷取時使用的來源
+        if let Some(ref b) = self.bundle {
+            if !b.source_urls.is_empty() {
+                self.sub(ui, "本程式本次分析實際使用的來源");
+                for (n, u) in &b.source_urls {
+                    show_link(ui, n, u);
+                }
+            }
+        }
+
+        ui.add_space(10.0);
         ui.colored_label(
-            Color32::GRAY,
-            RichText::new("僅供研究教育，不構成投資建議。").size(self.s(12.5)),
+            Color32::from_rgb(120, 40, 40),
+            RichText::new("重要聲明：以上連結僅方便研究，不構成投資建議。正式決策請以公司最新正式申報文件為準，並自行承擔風險。")
+                .size(self.s(12.5)),
         );
     }
 }
@@ -3038,7 +3234,7 @@ fn main() -> eframe::Result<()> {
         ..Default::default()
     };
     eframe::run_native(
-        "goog_zhongfu_jin_analysis",
+        "stock_analysis_gui",
         options,
         Box::new(|cc| {
             load_chinese_font(&cc.egui_ctx);
