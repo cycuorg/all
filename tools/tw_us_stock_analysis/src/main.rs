@@ -16,7 +16,7 @@ use anyhow::{Context, Result};
 use chrono::{Datelike, Timelike, Utc};
 use eframe::egui::{self, Color32, FontData, FontDefinitions, FontFamily, RichText, ScrollArea};
 use egui_plot::{
-    Bar, BarChart, BoxElem, BoxPlot, BoxSpread, CoordinatesFormatter, Corner, Line, Plot,
+    Bar, BarChart, BoxElem, BoxPlot, BoxSpread, CoordinatesFormatter, Corner, Legend, Line, Plot,
     PlotPoints, Points,
 };
 use serde_json::Value;
@@ -1727,12 +1727,26 @@ fn plot_price_with_dates(ui: &mut egui::Ui, bars: &[PriceBar], height: f32) {
 }
 
 /// 台灣慣用紅漲綠跌 K 線圖（BoxPlot 模擬蠟燭：實體 + 影線）
+/// 計算簡單移動平均線（從有足夠資料的索引開始）
+fn sma_series(closes: &[f64], period: usize) -> Vec<[f64; 2]> {
+    let mut out = Vec::new();
+    if period == 0 || closes.len() < period {
+        return out;
+    }
+    for i in (period - 1)..closes.len() {
+        let s: f64 = closes[i + 1 - period..=i].iter().sum::<f64>() / period as f64;
+        out.push([i as f64, s]);
+    }
+    out
+}
+
 fn plot_candlestick(ui: &mut egui::Ui, bars: &[PriceBar], height: f32) {
     if bars.is_empty() {
         return;
     }
     let dates: Vec<String> = bars.iter().map(|b| b.date.clone()).collect();
     let n = bars.len();
+    let closes: Vec<f64> = bars.iter().map(|b| b.close).collect();
     let dates_c = dates.clone();
     let bars_c = bars.to_vec();
     let dates_c2 = dates.clone();
@@ -1765,12 +1779,29 @@ fn plot_candlestick(ui: &mut egui::Ui, bars: &[PriceBar], height: f32) {
         );
     }
 
+    // 台灣常見均線配色（參考多數看盤軟體）
+    // MA5  黃、MA10 綠、MA20 粉紫、MA60 藍、MA120 青、MA240 灰白
+    let ma5 = sma_series(&closes, 5);
+    let ma10 = sma_series(&closes, 10);
+    let ma20 = sma_series(&closes, 20);
+    let ma60 = sma_series(&closes, 60);
+    let ma120 = sma_series(&closes, 120);
+    let ma240 = sma_series(&closes, 240);
+
+    let color_ma5 = Color32::from_rgb(240, 200, 40); // 黃
+    let color_ma10 = Color32::from_rgb(40, 180, 90); // 綠
+    let color_ma20 = Color32::from_rgb(220, 80, 180); // 粉紫
+    let color_ma60 = Color32::from_rgb(50, 120, 230); // 藍
+    let color_ma120 = Color32::from_rgb(40, 190, 210); // 青
+    let color_ma240 = Color32::from_rgb(160, 160, 170); // 灰白
+
     Plot::new("candle_plot")
         .height(height)
         .allow_zoom(true)
         .allow_drag(true)
         .show_x(false)
         .show_y(false)
+        .legend(Legend::default().position(Corner::RightTop))
         .coordinates_formatter(
             Corner::LeftTop,
             CoordinatesFormatter::new(move |val, _bounds| {
@@ -1793,17 +1824,21 @@ fn plot_candlestick(ui: &mut egui::Ui, bars: &[PriceBar], height: f32) {
                 )
             }),
         )
-        .label_formatter(move |_name, val| {
+        .label_formatter(move |name, val| {
             let idx = val.x.round() as isize;
             if idx < 0 || idx as usize >= n {
                 return String::new();
             }
             let i = idx as usize;
             let b = &bars_c[i];
-            format!(
-                "{}\n收 {:.2} 開 {:.2}\n高 {:.2} 低 {:.2}",
-                dates_c[i], b.close, b.open, b.high, b.low
-            )
+            if name.starts_with("MA") {
+                format!("{}\n{}: {:.2}\n收 {:.2}", dates_c[i], name, val.y, b.close)
+            } else {
+                format!(
+                    "{}\n收 {:.2} 開 {:.2}\n高 {:.2} 低 {:.2}",
+                    dates_c[i], b.close, b.open, b.high, b.low
+                )
+            }
         })
         .x_axis_formatter(move |mark, _range| {
             let i = mark.value.round() as isize;
@@ -1821,6 +1856,55 @@ fn plot_candlestick(ui: &mut egui::Ui, bars: &[PriceBar], height: f32) {
         .show(ui, |p| {
             // egui_plot 0.29: BoxPlot::new 只接受 boxes，名稱用 .name()
             p.box_plot(BoxPlot::new(boxes).name("K線"));
+            // 台灣常見均線（資料不足的週期自動不畫）
+            if !ma5.is_empty() {
+                p.line(
+                    Line::new(PlotPoints::from(ma5))
+                        .width(1.4_f32)
+                        .name("MA5")
+                        .color(color_ma5),
+                );
+            }
+            if !ma10.is_empty() {
+                p.line(
+                    Line::new(PlotPoints::from(ma10))
+                        .width(1.4_f32)
+                        .name("MA10")
+                        .color(color_ma10),
+                );
+            }
+            if !ma20.is_empty() {
+                p.line(
+                    Line::new(PlotPoints::from(ma20))
+                        .width(1.5_f32)
+                        .name("MA20")
+                        .color(color_ma20),
+                );
+            }
+            if !ma60.is_empty() {
+                p.line(
+                    Line::new(PlotPoints::from(ma60))
+                        .width(1.5_f32)
+                        .name("MA60")
+                        .color(color_ma60),
+                );
+            }
+            if !ma120.is_empty() {
+                p.line(
+                    Line::new(PlotPoints::from(ma120))
+                        .width(1.6_f32)
+                        .name("MA120")
+                        .color(color_ma120),
+                );
+            }
+            if !ma240.is_empty() {
+                p.line(
+                    Line::new(PlotPoints::from(ma240))
+                        .width(1.6_f32)
+                        .name("MA240")
+                        .color(color_ma240),
+                );
+            }
         });
 }
 
@@ -2875,7 +2959,7 @@ impl App {
         self.h(ui, "趨勢圖表");
         self.body(
             ui,
-            "X 軸為年月日。滑鼠移到曲線／K 線上時，詳細資料固定顯示在左上方（避免點選最右邊時被畫面遮住）。台灣慣用：紅漲、綠跌。",
+            "X 軸為年月日。滑鼠移到曲線／K 線上時，詳細資料固定顯示在左上方（避免點選最右邊時被畫面遮住）。台灣慣用：紅漲、綠跌。K 線圖同時疊加常見均線：MA5（黃）、MA10（綠）、MA20（粉紫）、MA60（藍）、MA120（青）、MA240（灰），資料不足的週期自動不顯示。",
         );
         let Some(ref b) = self.bundle else {
             self.body(ui, "請先擷取數據。");
@@ -2885,8 +2969,8 @@ impl App {
             self.body(ui, "無 K 線。");
             return;
         }
-        self.sub(ui, "K 線圖（紅漲綠跌）");
-        plot_candlestick(ui, &b.bars, 240.0);
+        self.sub(ui, "K 線圖（紅漲綠跌）＋均線");
+        plot_candlestick(ui, &b.bars, 280.0);
         self.sub(ui, "收盤價曲線");
         plot_price_with_dates(ui, &b.bars, 200.0);
         self.sub(ui, "成交量（百萬股，紅漲綠跌）");
