@@ -16,8 +16,7 @@ use anyhow::{Context, Result};
 use chrono::{Datelike, Timelike, Utc};
 use eframe::egui::{self, Color32, FontData, FontDefinitions, FontFamily, RichText, ScrollArea};
 use egui_plot::{
-    Bar, BarChart, BoxElem, BoxPlot, BoxSpread, CoordinatesFormatter, Corner, Legend, Line, Plot,
-    PlotPoints, Points,
+    Bar, BarChart, BoxElem, BoxPlot, BoxSpread, Corner, Legend, Line, Plot, PlotPoints, Points,
 };
 use serde_json::Value;
 
@@ -1636,9 +1635,73 @@ fn run_fetch(ticker: &str, preset: PeriodPreset, market: Market) -> AnalysisBund
 }
 
 // ---------------------------------------------------------------------------
-// 圖表：X 軸用索引；懸停資料改以 coordinates_formatter 固定顯示於左上方
-// （避免滑鼠在最右端時資料被畫面遮擋），台灣慣用紅漲綠跌 K 線
+// 圖表：X 軸用索引；懸停資料跟隨滑鼠，並固定畫在游標「左側」
+// （避免點選最右端時資料跑出畫面），台灣慣用紅漲綠跌 K 線
 // ---------------------------------------------------------------------------
+
+/// 在游標左側繪製跟隨滑鼠的資料提示（字體約為一般小字的三倍）
+fn draw_hover_label_left_of_pointer(ui: &mut egui::Ui, pointer: egui::Pos2, text: &str) {
+    if text.is_empty() {
+        return;
+    }
+    // 一般 Small 約 10～12px，放大三倍 → 約 30～36px；支援多行
+    let base = egui::TextStyle::Small.resolve(ui.style()).size;
+    let font_id = egui::FontId::proportional((base * 3.0).max(30.0));
+    let galley = ui.fonts(|f| f.layout(text.to_owned(), font_id, Color32::WHITE, f32::INFINITY));
+    let pad = egui::vec2(14.0, 10.0);
+    let size = galley.size() + pad * 2.0;
+    // 優先放在游標左側；若左側空間不足則貼齊左緣，仍盡量靠近游標
+    let mut x = pointer.x - size.x - 12.0;
+    if x < ui.clip_rect().left() + 4.0 {
+        x = ui.clip_rect().left() + 4.0;
+    }
+    let mut y = pointer.y - size.y * 0.5;
+    let clip = ui.clip_rect();
+    if y < clip.top() + 4.0 {
+        y = clip.top() + 4.0;
+    }
+    if y + size.y > clip.bottom() - 4.0 {
+        y = (clip.bottom() - 4.0 - size.y).max(clip.top() + 4.0);
+    }
+    let rect = egui::Rect::from_min_size(egui::pos2(x, y), size);
+    let painter = ui.painter();
+    painter.rect_filled(rect, 6.0, Color32::from_rgba_unmultiplied(20, 24, 32, 235));
+    painter.rect_stroke(
+        rect,
+        6.0,
+        egui::Stroke::new(1.5_f32, Color32::from_rgb(90, 120, 160)),
+    );
+    painter.galley(rect.min + pad, galley, Color32::WHITE);
+}
+
+fn hover_text_for_bar(b: &PriceBar, extra: &str) -> String {
+    let dir = if b.close >= b.open { "紅漲" } else { "綠跌" };
+    if extra.is_empty() {
+        format!(
+            "{}\n{} 收 {:.2}\n開 {:.2} 高 {:.2} 低 {:.2}\n量 {:.2}M",
+            b.date,
+            dir,
+            b.close,
+            b.open,
+            b.high,
+            b.low,
+            b.volume / 1e6
+        )
+    } else {
+        format!(
+            "{}\n{} 收 {:.2}\n開 {:.2} 高 {:.2} 低 {:.2}\n量 {:.2}M\n{}",
+            b.date,
+            dir,
+            b.close,
+            b.open,
+            b.high,
+            b.low,
+            b.volume / 1e6,
+            extra
+        )
+    }
+}
+
 fn plot_price_with_dates(ui: &mut egui::Ui, bars: &[PriceBar], height: f32) {
     if bars.is_empty() {
         return;
@@ -1650,58 +1713,21 @@ fn plot_price_with_dates(ui: &mut egui::Ui, bars: &[PriceBar], height: f32) {
         .enumerate()
         .map(|(i, b)| [i as f64, b.close])
         .collect();
-
-    // 也畫一層點便於游標吸附
     let pts: PlotPoints = bars
         .iter()
         .enumerate()
         .map(|(i, b)| [i as f64, b.close])
         .collect();
-
-    let dates_c = dates.clone();
     let bars_c = bars.to_vec();
-    let dates_c2 = dates.clone();
-    let bars_c2 = bars.to_vec();
-    let n2 = n;
 
-    Plot::new("price_plot")
+    let response = Plot::new("price_plot")
         .height(height)
         .allow_zoom(true)
         .allow_drag(true)
         .show_x(false)
         .show_y(false)
-        .coordinates_formatter(
-            Corner::LeftTop,
-            CoordinatesFormatter::new(move |val, _bounds| {
-                let idx = val.x.round() as isize;
-                if idx < 0 || idx as usize >= n2 {
-                    return String::new();
-                }
-                let i = idx as usize;
-                let b = &bars_c2[i];
-                format!(
-                    "{}\n收盤 {:.2}\n開 {:.2} 高 {:.2} 低 {:.2}\n量 {:.2}M",
-                    dates_c2[i],
-                    b.close,
-                    b.open,
-                    b.high,
-                    b.low,
-                    b.volume / 1e6
-                )
-            }),
-        )
-        .label_formatter(move |_name, val| {
-            let idx = val.x.round() as isize;
-            if idx < 0 || idx as usize >= n {
-                return String::new();
-            }
-            let i = idx as usize;
-            let b = &bars_c[i];
-            format!(
-                "{}\n收 {:.2} 開 {:.2}\n高 {:.2} 低 {:.2}",
-                dates_c[i], b.close, b.open, b.high, b.low
-            )
-        })
+        // 關閉內建游標標籤（改由自訂左側跟隨標籤顯示）
+        .label_formatter(|_name, _val| String::new())
         .x_axis_formatter(move |mark, _range| {
             let i = mark.value.round() as isize;
             if i < 0 || i as usize >= dates.len() {
@@ -1724,6 +1750,15 @@ fn plot_price_with_dates(ui: &mut egui::Ui, bars: &[PriceBar], height: f32) {
                     .color(Color32::from_rgb(40, 100, 180)),
             );
         });
+
+    if let Some(pointer) = response.response.hover_pos() {
+        let value = response.transform.value_from_position(pointer);
+        let idx = value.x.round() as isize;
+        if idx >= 0 && (idx as usize) < n {
+            let text = hover_text_for_bar(&bars_c[idx as usize], "");
+            draw_hover_label_left_of_pointer(ui, pointer, &text);
+        }
+    }
 }
 
 /// 台灣慣用紅漲綠跌 K 線圖（BoxPlot 模擬蠟燭：實體 + 影線）
@@ -1747,15 +1782,11 @@ fn plot_candlestick(ui: &mut egui::Ui, bars: &[PriceBar], height: f32) {
     let dates: Vec<String> = bars.iter().map(|b| b.date.clone()).collect();
     let n = bars.len();
     let closes: Vec<f64> = bars.iter().map(|b| b.close).collect();
-    let dates_c = dates.clone();
     let bars_c = bars.to_vec();
-    let dates_c2 = dates.clone();
-    let bars_c2 = bars.to_vec();
-    let n2 = n;
 
     // 紅漲（收 >= 開）、綠跌
-    let up_color = Color32::from_rgb(220, 50, 50); // 紅
-    let down_color = Color32::from_rgb(30, 160, 80); // 綠
+    let up_color = Color32::from_rgb(220, 50, 50);
+    let down_color = Color32::from_rgb(30, 160, 80);
     let mut boxes: Vec<BoxElem> = Vec::with_capacity(bars.len());
     for (i, b) in bars.iter().enumerate() {
         let low = b.low;
@@ -1779,8 +1810,7 @@ fn plot_candlestick(ui: &mut egui::Ui, bars: &[PriceBar], height: f32) {
         );
     }
 
-    // 台灣常見均線配色（參考多數看盤軟體）
-    // MA5  黃、MA10 綠、MA20 粉紫、MA60 藍、MA120 青、MA240 灰白
+    // 台灣常見均線配色
     let ma5 = sma_series(&closes, 5);
     let ma10 = sma_series(&closes, 10);
     let ma20 = sma_series(&closes, 20);
@@ -1788,58 +1818,21 @@ fn plot_candlestick(ui: &mut egui::Ui, bars: &[PriceBar], height: f32) {
     let ma120 = sma_series(&closes, 120);
     let ma240 = sma_series(&closes, 240);
 
-    let color_ma5 = Color32::from_rgb(240, 200, 40); // 黃
-    let color_ma10 = Color32::from_rgb(40, 180, 90); // 綠
-    let color_ma20 = Color32::from_rgb(220, 80, 180); // 粉紫
-    let color_ma60 = Color32::from_rgb(50, 120, 230); // 藍
-    let color_ma120 = Color32::from_rgb(40, 190, 210); // 青
-    let color_ma240 = Color32::from_rgb(160, 160, 170); // 灰白
+    let color_ma5 = Color32::from_rgb(240, 200, 40);
+    let color_ma10 = Color32::from_rgb(40, 180, 90);
+    let color_ma20 = Color32::from_rgb(220, 80, 180);
+    let color_ma60 = Color32::from_rgb(50, 120, 230);
+    let color_ma120 = Color32::from_rgb(40, 190, 210);
+    let color_ma240 = Color32::from_rgb(160, 160, 170);
 
-    Plot::new("candle_plot")
+    let response = Plot::new("candle_plot")
         .height(height)
         .allow_zoom(true)
         .allow_drag(true)
         .show_x(false)
         .show_y(false)
         .legend(Legend::default().position(Corner::RightTop))
-        .coordinates_formatter(
-            Corner::LeftTop,
-            CoordinatesFormatter::new(move |val, _bounds| {
-                let idx = val.x.round() as isize;
-                if idx < 0 || idx as usize >= n2 {
-                    return String::new();
-                }
-                let i = idx as usize;
-                let b = &bars_c2[i];
-                let dir = if b.close >= b.open { "紅漲" } else { "綠跌" };
-                format!(
-                    "{}\n{} 收 {:.2}\n開 {:.2} 高 {:.2} 低 {:.2}\n量 {:.2}M",
-                    dates_c2[i],
-                    dir,
-                    b.close,
-                    b.open,
-                    b.high,
-                    b.low,
-                    b.volume / 1e6
-                )
-            }),
-        )
-        .label_formatter(move |name, val| {
-            let idx = val.x.round() as isize;
-            if idx < 0 || idx as usize >= n {
-                return String::new();
-            }
-            let i = idx as usize;
-            let b = &bars_c[i];
-            if name.starts_with("MA") {
-                format!("{}\n{}: {:.2}\n收 {:.2}", dates_c[i], name, val.y, b.close)
-            } else {
-                format!(
-                    "{}\n收 {:.2} 開 {:.2}\n高 {:.2} 低 {:.2}",
-                    dates_c[i], b.close, b.open, b.high, b.low
-                )
-            }
-        })
+        .label_formatter(|_name, _val| String::new())
         .x_axis_formatter(move |mark, _range| {
             let i = mark.value.round() as isize;
             if i < 0 || i as usize >= dates.len() {
@@ -1854,12 +1847,10 @@ fn plot_candlestick(ui: &mut egui::Ui, bars: &[PriceBar], height: f32) {
             }
         })
         .show(ui, |p| {
-            // egui_plot 0.29: BoxPlot::new 只接受 boxes，名稱用 .name()
             p.box_plot(BoxPlot::new(boxes).name("K線"));
-            // 台灣常見均線（資料不足的週期自動不畫）
             if !ma5.is_empty() {
                 p.line(
-                    Line::new(PlotPoints::from(ma5))
+                    Line::new(PlotPoints::from(ma5.clone()))
                         .width(1.4_f32)
                         .name("MA5")
                         .color(color_ma5),
@@ -1867,7 +1858,7 @@ fn plot_candlestick(ui: &mut egui::Ui, bars: &[PriceBar], height: f32) {
             }
             if !ma10.is_empty() {
                 p.line(
-                    Line::new(PlotPoints::from(ma10))
+                    Line::new(PlotPoints::from(ma10.clone()))
                         .width(1.4_f32)
                         .name("MA10")
                         .color(color_ma10),
@@ -1875,7 +1866,7 @@ fn plot_candlestick(ui: &mut egui::Ui, bars: &[PriceBar], height: f32) {
             }
             if !ma20.is_empty() {
                 p.line(
-                    Line::new(PlotPoints::from(ma20))
+                    Line::new(PlotPoints::from(ma20.clone()))
                         .width(1.5_f32)
                         .name("MA20")
                         .color(color_ma20),
@@ -1883,7 +1874,7 @@ fn plot_candlestick(ui: &mut egui::Ui, bars: &[PriceBar], height: f32) {
             }
             if !ma60.is_empty() {
                 p.line(
-                    Line::new(PlotPoints::from(ma60))
+                    Line::new(PlotPoints::from(ma60.clone()))
                         .width(1.5_f32)
                         .name("MA60")
                         .color(color_ma60),
@@ -1891,7 +1882,7 @@ fn plot_candlestick(ui: &mut egui::Ui, bars: &[PriceBar], height: f32) {
             }
             if !ma120.is_empty() {
                 p.line(
-                    Line::new(PlotPoints::from(ma120))
+                    Line::new(PlotPoints::from(ma120.clone()))
                         .width(1.6_f32)
                         .name("MA120")
                         .color(color_ma120),
@@ -1899,13 +1890,36 @@ fn plot_candlestick(ui: &mut egui::Ui, bars: &[PriceBar], height: f32) {
             }
             if !ma240.is_empty() {
                 p.line(
-                    Line::new(PlotPoints::from(ma240))
+                    Line::new(PlotPoints::from(ma240.clone()))
                         .width(1.6_f32)
                         .name("MA240")
                         .color(color_ma240),
                 );
             }
         });
+
+    if let Some(pointer) = response.response.hover_pos() {
+        let value = response.transform.value_from_position(pointer);
+        let idx = value.x.round() as isize;
+        if idx >= 0 && (idx as usize) < n {
+            let i = idx as usize;
+            let mut extra = String::new();
+            for (period, series) in [
+                (5usize, &ma5),
+                (10, &ma10),
+                (20, &ma20),
+                (60, &ma60),
+                (120, &ma120),
+                (240, &ma240),
+            ] {
+                if let Some(pt) = series.iter().find(|p| p[0] as usize == i) {
+                    extra.push_str(&format!("\nMA{} {:.2}", period, pt[1]));
+                }
+            }
+            let text = hover_text_for_bar(&bars_c[i], extra.trim_start_matches('\n'));
+            draw_hover_label_left_of_pointer(ui, pointer, &text);
+        }
+    }
 }
 
 fn plot_volume_with_dates(ui: &mut egui::Ui, bars: &[PriceBar], height: f32) {
@@ -1914,55 +1928,20 @@ fn plot_volume_with_dates(ui: &mut egui::Ui, bars: &[PriceBar], height: f32) {
     }
     let dates: Vec<String> = bars.iter().map(|b| b.date.clone()).collect();
     let n = bars.len();
-    // 量柱（顏色由 BarChart 統一；個別漲跌可從 K 線對照）
     let vol_bars: Vec<Bar> = bars
         .iter()
         .enumerate()
-        .map(|(i, b)| {
-            Bar::new(i as f64, b.volume / 1e6).name(format!("{:.2}M", b.volume / 1e6))
-        })
+        .map(|(i, b)| Bar::new(i as f64, b.volume / 1e6).name(format!("{:.2}M", b.volume / 1e6)))
         .collect();
-    let dates_c = dates.clone();
     let bars_c = bars.to_vec();
-    let dates_c2 = dates.clone();
-    let bars_c2 = bars.to_vec();
-    let n2 = n;
 
-    Plot::new("vol_plot")
+    let response = Plot::new("vol_plot")
         .height(height)
         .allow_zoom(true)
         .allow_drag(true)
         .show_x(false)
         .show_y(false)
-        .coordinates_formatter(
-            Corner::LeftTop,
-            CoordinatesFormatter::new(move |val, _bounds| {
-                let idx = val.x.round() as isize;
-                if idx < 0 || idx as usize >= n2 {
-                    return String::new();
-                }
-                let i = idx as usize;
-                format!(
-                    "{}\n成交量 {:.2} 百萬股\n收盤 {:.2}",
-                    dates_c2[i],
-                    bars_c2[i].volume / 1e6,
-                    bars_c2[i].close
-                )
-            }),
-        )
-        .label_formatter(move |_name, val| {
-            let idx = val.x.round() as isize;
-            if idx < 0 || idx as usize >= n {
-                return String::new();
-            }
-            let i = idx as usize;
-            format!(
-                "{}\n量 {:.2}M 收 {:.2}",
-                dates_c[i],
-                bars_c[i].volume / 1e6,
-                bars_c[i].close
-            )
-        })
+        .label_formatter(|_name, _val| String::new())
         .x_axis_formatter(move |mark, _range| {
             let i = mark.value.round() as isize;
             if i < 0 || i as usize >= dates.len() {
@@ -1984,6 +1963,21 @@ fn plot_volume_with_dates(ui: &mut egui::Ui, bars: &[PriceBar], height: f32) {
                     .color(Color32::from_rgb(100, 140, 180)),
             );
         });
+
+    if let Some(pointer) = response.response.hover_pos() {
+        let value = response.transform.value_from_position(pointer);
+        let idx = value.x.round() as isize;
+        if idx >= 0 && (idx as usize) < n {
+            let b = &bars_c[idx as usize];
+            let text = format!(
+                "{}\n成交量 {:.2} 百萬股\n收盤 {:.2}",
+                b.date,
+                b.volume / 1e6,
+                b.close
+            );
+            draw_hover_label_left_of_pointer(ui, pointer, &text);
+        }
+    }
 }
 
 fn plot_sma_with_dates(ui: &mut egui::Ui, bars: &[PriceBar], height: f32) {
@@ -2004,45 +1998,16 @@ fn plot_sma_with_dates(ui: &mut egui::Ui, bars: &[PriceBar], height: f32) {
         let s: f64 = closes[i - 19..=i].iter().sum::<f64>() / 20.0;
         sma_pts.push([i as f64, s]);
     }
-    let dates_c = dates.clone();
     let closes_c = closes.clone();
-    let dates_c2 = dates.clone();
-    let closes_c2 = closes.clone();
-    let n2 = n;
+    let sma_lookup = sma_pts.clone();
 
-    Plot::new("sma_plot")
+    let response = Plot::new("sma_plot")
         .height(height)
         .allow_zoom(true)
         .allow_drag(true)
         .show_x(false)
         .show_y(false)
-        .coordinates_formatter(
-            Corner::LeftTop,
-            CoordinatesFormatter::new(move |val, _bounds| {
-                let idx = val.x.round() as isize;
-                if idx < 0 || idx as usize >= n2 {
-                    return String::new();
-                }
-                let i = idx as usize;
-                format!(
-                    "{}\n收盤 {:.2}\n（可對照 SMA20）",
-                    dates_c2[i], closes_c2[i]
-                )
-            }),
-        )
-        .label_formatter(move |name, val| {
-            let idx = val.x.round() as isize;
-            if idx < 0 || idx as usize >= n {
-                return String::new();
-            }
-            let i = idx as usize;
-            let close = closes_c[i];
-            if name == "SMA20" {
-                format!("{}\nSMA20 {:.2}\n收盤 {:.2}", dates_c[i], val.y, close)
-            } else {
-                format!("{}\n收盤 {:.2}", dates_c[i], close)
-            }
-        })
+        .label_formatter(|_name, _val| String::new())
         .x_axis_formatter(move |mark, _range| {
             let i = mark.value.round() as isize;
             if i < 0 || i as usize >= dates.len() {
@@ -2065,6 +2030,20 @@ fn plot_sma_with_dates(ui: &mut egui::Ui, bars: &[PriceBar], height: f32) {
                     .color(Color32::from_rgb(200, 120, 40)),
             );
         });
+
+    if let Some(pointer) = response.response.hover_pos() {
+        let value = response.transform.value_from_position(pointer);
+        let idx = value.x.round() as isize;
+        if idx >= 0 && (idx as usize) < n {
+            let i = idx as usize;
+            let close = closes_c[i];
+            let mut text = format!("{}\n收盤 {:.2}", bars[i].date, close);
+            if let Some(pt) = sma_lookup.iter().find(|p| p[0] as usize == i) {
+                text.push_str(&format!("\nSMA20 {:.2}", pt[1]));
+            }
+            draw_hover_label_left_of_pointer(ui, pointer, &text);
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -2959,7 +2938,7 @@ impl App {
         self.h(ui, "趨勢圖表");
         self.body(
             ui,
-            "X 軸為年月日。滑鼠移到曲線／K 線上時，詳細資料固定顯示在左上方（避免點選最右邊時被畫面遮住）。台灣慣用：紅漲、綠跌。K 線圖同時疊加常見均線：MA5（黃）、MA10（綠）、MA20（粉紫）、MA60（藍）、MA120（青）、MA240（灰），資料不足的週期自動不顯示。",
+            "X 軸為年月日。滑鼠在曲線／K 線上移動時，詳細資料會跟著游標移動，並顯示在游標左側（避免點選最右邊時資料被畫面遮住）。台灣慣用：紅漲、綠跌。K 線圖同時疊加常見均線：MA5（黃）、MA10（綠）、MA20（粉紫）、MA60（藍）、MA120（青）、MA240（灰），資料不足的週期自動不顯示。",
         );
         let Some(ref b) = self.bundle else {
             self.body(ui, "請先擷取數據。");
