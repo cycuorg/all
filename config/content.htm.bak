@@ -2,6 +2,8 @@
 
 
 
+
+
 <p>all: <a href="https://cycu.org/all">https://cycu.org/all</a> (包羅萬象)</p>
 <p>health: <a href="https://cycu.org/health">https://cycu.org/health</a> (健康)</p>
 <p>history: <a href="https://cycu.org/history">https://cycu.org/history</a> (歷史)</p>
@@ -14,6 +16,8 @@
 <p>art: <a href="https://cycu.org/art">https://cycu.org/art</a> (藝術)</p>
 <p>易經: <a href="https://cycu.org/change">https://cycu.org/change</a> (易經)</p>
 <h1>啟動</h1>
+
+
 
 
 
@@ -450,6 +454,8 @@ EXIT
 
 
 
+
+
 <p>[[乾]]</p>
 <p>[[111011]]</p>
 <p class="gua-status" id="gua_status"><br></p>
@@ -582,6 +588,8 @@ EXIT
 })();
 </script>
 <h2>GOOG</h2>
+
+
 
 
 
@@ -2128,6 +2136,8 @@ EXIT
 
 
 
+
+
 <p><a href="/downloads/GOOG_stock_analysis.7z">GOOG_stock_analysis.7z</a></p>
 <p><a href="/downloads/tw_us_stock_analysis.7z">tw_us_stock_analysis.7z</a></p>
 <!-- MathJax Configuration -->
@@ -2730,6 +2740,8 @@ EXIT
 
 
 
+
+
 <p><a href="/downloads/tw_us_stock_analysis.7z">tw_us_stock_analysis.7z</a></p>
 <h4>一、現有分析項目詳細說明與可信度評估</h4>
 <p>本程式為 <strong>eframe/egui GUI</strong>，以 Yahoo Finance 公開 API 擷取美股／台股歷史 K 線與即時報價摘要，計算技術指標，並結合簡易規則引擎與「梅花易數變體」即時起卦，產出多層次分析。以下依功能拆解：</p>
@@ -2816,6 +2828,8 @@ EXIT
 <li>真正長期獲利的核心仍是：<strong>選對優質生意、在合理價格分批買入、讓時間複利、嚴格控管風險與行為偏差</strong>。</li>
 </ul>
 <h3>GOOG_數據</h3>
+
+
 
 
 
@@ -3281,6 +3295,8 @@ EXIT
 
 
 
+
+
 <p>將以下 html 放入頁面標題下方，就可用來 render LaTeX markdown 格式的數學 Equations。</p>
 <pre class="brush:html;auto-links:false;toolbar:false" contenteditable="false">    &lt;!-- MathJax Configuration --&gt;
     &lt;script&gt;
@@ -3302,6 +3318,8 @@ EXIT
     &lt;/script&gt;</pre>
 <p><br></p>
 <h1>股票</h1>
+
+
 
 
 
@@ -6296,6 +6314,7 @@ window.MathJax = {
 <p><strong>上列研究將比單純研究 K 線、均線或某一種技術指標更具有長期研究價值。</strong></p>
 <p>因為它把金融史、總體經濟學、企業財務、投資人心理及人工智慧結合起來，才有機會真正理解股票市場為什麼會反覆出現相似的繁榮與崩跌。</p>
 <h2>歷史重演</h2>
+
 <!-- MathJax Configuration -->
 <p>
 <script>
@@ -6678,7 +6697,7 @@ window.MathJax = {
 <p>因此，這篇論文最適合當作一個研究工具，而不是直接拿來推斷台美股一定會在某一年崩盤。</p>
 <h4><strong>第五部分：過去五年台股與美股的實際走勢（2021–2026）</strong></h4>
 <p>現在把論文的歷史結論放到實際市場上檢驗。</p>
-<p>我將美國市場分成S&amp;P 500與NASDAQ Composite，台灣則使用加權股價指數（TAIEX）。</p>
+<p>在此將美國市場分成S&amp;P 500與NASDAQ Composite，台灣則使用加權股價指數（TAIEX）。</p>
 <p>以下採用價格指數年度漲跌幅，不包含股息再投資；2026年為截至12月初的年初至今數據。不同市場的統計截止日略有差異。</p>
 <h4><strong>一、近五年市場年度表現</strong></h4>
 <p>2021年是三個市場共同的強勢年份；2022年則同步出現修正，尤其NASDAQ跌幅最大。2023年至2025年重新進入多頭，而2026年截至12月初，台股的漲幅明顯超過美股。</p>
@@ -6743,7 +6762,7 @@ window.MathJax = {
 </ul>
 <p>NASDAQ在2023年價格上漲43.42%，台股也連續兩年大幅上漲。</p>
 <p>這與論文的產業暴漲研究十分接近。</p>
-<p>但我們必須區分兩種現象：</p>
+<p>但必須區分兩種現象：</p>
 <p><strong>第一種：真正的技術與營業成長。</strong></p>
 <p>企業有實際訂單、營收、獲利、現金流，並且能夠持續提高生產效率。</p>
 <p><strong>第二種：對未來成長的過度預期。</strong></p>
@@ -6766,7 +6785,7 @@ window.MathJax = {
 <p>原因在於台灣市場的權值股集中於半導體、電子製造及相關科技供應鏈。</p>
 <p>這不代表台股一定比美股先跌，而是表示當AI投資週期逆轉時，台股可能出現更大的產業傳導效應。</p>
 <h4><strong>第六部分：未來五年最值得比較的歷史歷程——1995至2002年網際網路泡沫</strong></h4>
-<p>我認為，未來五年最值得拿來研究的歷史案例，不是2008年的金融海嘯，而是：</p>
+<p>未來五年最值得拿來研究的歷史案例，不是2008年的金融海嘯，而是：</p>
 <h4><strong>1995–2002年</strong></h4>
 <p><strong>網際網路革命、科技股暴漲與泡沫修正</strong></p>
 <p>NASDAQ在1995年至2000年快速上漲，隨後經歷長時間大幅修正。</p>
@@ -7032,7 +7051,7 @@ window.MathJax = {
 <p>因此，2030至2031年最值得觀察的，可能不是AI是否還存在，而是哪些企業真正掌握了AI商業化後的長期現金流。</p>
 <h4><strong>第九部分：如果歷史重演，台股與美股會有什麼不同？</strong></h4>
 <p>這是整項研究最重要的實際應用。</p>
-<p>我不認為台股與美股會以完全相同的方式進入下一個市場週期。</p>
+<p>因此不認為台股與美股會以完全相同的方式進入下一個市場週期。</p>
 <p>兩個市場的產業結構、企業組成、資本來源與經濟角色不同。</p>
 <h4><strong>一、美股：可能是AI估值與大型科技平台重新定價</strong></h4>
 <p>美股的優勢在於：</p>
@@ -7114,7 +7133,7 @@ window.MathJax = {
 <h4><strong>第十部分：未來五年必須持續追蹤的十二個全球警訊</strong></h4>
 <p>這部分比單純預測指數漲跌更有價值。</p>
 <p>如果希望在歷史週期真正轉折之前，就發現問題，應該建立一套長期追蹤的指標系統。</p>
-<p>以下十二項是我認為最值得持續研究的項目。</p>
+<p>以下十二項是最值得持續研究的項目。</p>
 <h4><strong>A. AI產業本身的警訊</strong></h4>
 <table>
 <thead>
@@ -7284,7 +7303,7 @@ window.MathJax = {
 <p>企業估值開始超越實際現金流所能支持的範圍。</p>
 <p>這個時候，技術革命可能仍然是真實的，但金融市場已經可能產生泡沫。</p>
 <p>這正是1990年代網際網路與今天人工智慧之間，最值得研究的共同點。</p>
-<p>然而，論文也提醒我們，不應將所有繁榮都視為泡沫。</p>
+<p>然而，論文也提醒，不應將所有繁榮都視為泡沫。</p>
 <p>美國232年的歷史顯示，暴漲之後繼續上漲的事件並不少見，崩跌之後長期復甦也相當常見。</p>
 <p>所以，未來五年真正值得建立的研究方法是：</p>
 <ol>
@@ -7337,10 +7356,8 @@ window.MathJax = {
 </tr>
 </tbody>
 </table>
-<p><br></p>
+<h2>K線圖</h2>
 <h1>股票分析</h1>
-
-
 <p>以科學與數據分析的角度評估股票買賣時機，市場主要結合基本面（價值評估）、技術面（統計與動能）與籌碼／市場微結構（資金流向）三大維度的客觀數據，透過統計模型或量化規則尋找具備正期望值的交易訊號。</p>
 <p>一、 常用數據來源（輸入變數）</p>
 <p>在進行數據分析前，通常會彙整以下四類結構化與非結構化數據：</p>
@@ -7420,6 +7437,8 @@ window.MathJax = {
 
 
 
+
+
 <p>OHLCV 是金融市場與量化分析中最基礎的價量時間序列數據，由五個英文單字的首字母縮寫組成，用來完整記錄一檔股票在「特定時間週期（如 1 分鐘、1 天、1 週）」內的交易全貌。</p>
 <p>OHLCV 的五個組成項目</p>
 <table border="1" cellpadding="8" cellspacing="0" style="border-collapse: collapse; width: 100%; text-align: left;">
@@ -7469,6 +7488,8 @@ window.MathJax = {
 <p>• 還原價（Adjusted OHLC）：在進行長期數據分析或回測時，除權息或股票分割會讓價格出現人為跳空。專業分析通常會使用「還原開高低收（Adjusted OHLC）」，將配股配息的價值加回歷史股價中，才能算出真實的投資報酬率。</p>
 <p>• 衍生指標基礎：幾乎所有技術指標都是由 OHLCV 透過數學公式推導出來的，例如移動平均線（MA）主要使用 C（收盤價），而計算波動度的 ATR（真實波動幅度均值） 則需要同時用到 H、L、C 三個數據。</p>
 <h1>Prog</h1>
+
+
 
 
 

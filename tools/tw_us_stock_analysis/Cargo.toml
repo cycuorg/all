@@ -1,8 +1,8 @@
 [package]
 name = "stock_analysis_gui"
-version = "0.6.1"
+version = "0.6.2"
 edition = "2021"
-description = "美股／台股公開數據分析 GUI v0.6.1：可點擊公開文件連結 + 技術指標、長期投資專業面、波動率部位建議、動態各季建議、市場別提醒與易經節奏框架（研究教育用）"
+description = "美股／台股公開數據分析 GUI v0.6.2：紅漲綠跌K線、懸停資料左上顯示、64卦動爻框架、白話投資解說（研究教育用）"
 authors = ["Grok Analysis"]
 license = "MIT"
 rust-version = "1.80"

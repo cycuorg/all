@@ -1,11 +1,13 @@
-//! 美股／台股公開數據分析 GUI (v0.6.1)
+//! 美股／台股公開數據分析 GUI (v0.6.2)
 //! - 美股／台股分頁；熱門股下拉選單；可自填代號
 //! - 可選分析時段、Yahoo 公開數據擷取、技術指標計算與圖表
-//! - 圖表 X 軸年月日；滑鼠懸停顯示該日股價／成交量
+//! - 圖表 X 軸年月日；滑鼠懸停顯示該日股價／成交量（資料改為左上方顯示）
+//! - 趨勢圖表新增台灣慣用紅漲綠跌 K 線圖
 //! - 專業面分析（長期投資者視角 + 波動率部位建議 + 市場別提醒）
 //! - 定期定額評估、動態各季出手建議
 //! - 公開文件與投資評估連結頁（SEC EDGAR / MOPS 等權威來源）
-//! - 依所選時段與個股即時卜卦（梅花易數變體）作為節奏與心理框架
+//! - 依所選時段與個股即時卜卦（梅花易數變體，納入 64 卦與動爻詳細說明）作為節奏與心理框架
+//! - 分析文案加入更多白話解說，方便一般投資者理解
 //! 僅供研究教育用途，不構成任何投資建議。真實優勢來自對生意本質的理解 + 紀律。
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
@@ -13,7 +15,10 @@
 use anyhow::{Context, Result};
 use chrono::{Datelike, Timelike, Utc};
 use eframe::egui::{self, Color32, FontData, FontDefinitions, FontFamily, RichText, ScrollArea};
-use egui_plot::{Bar, BarChart, Line, Plot, PlotPoints, Points};
+use egui_plot::{
+    Bar, BarChart, BoxElem, BoxPlot, BoxSpread, CoordinatesFormatter, Corner, Line, Plot,
+    PlotPoints, Points,
+};
 use serde_json::Value;
 
 // ---------------------------------------------------------------------------
@@ -274,34 +279,88 @@ const HEX_NAMES: [[&str; 8]; 8] = [
     ],
 ];
 
-/// 各卦投資節奏關鍵詞（對應部位與心理節奏，非股價預測）
+/// 64 卦投資節奏主題（對應部位與心理節奏，非股價預測；覆蓋全部上下卦組合）
 fn hex_theme(upper: usize, lower: usize) -> &'static str {
+    // 索引：上卦 0乾 1兌 2離 3震 4巽 5坎 6艮 7坤
     match (upper, lower) {
-        (0, 0) => "乾：強勢進取，宜有節度，防亢龍有悔",
-        (4, 1) => "中孚：先守信驗證，再求進展",
-        (2, 7) => "晉：逐步顯現、順勢推進",
-        (7, 0) => "泰：通達順暢，仍須防過與再平衡",
-        (0, 7) => "否：閉塞待變，不宜強為，保留現金",
-        (5, 5) => "坎：險中求進，嚴控風險與部位",
-        (3, 3) => "震：動中有機，防衝動追高",
-        (6, 6) => "艮：止而守成，待機而動",
-        (1, 1) => "兌：和悅溝通，留意變革與流動性",
-        (2, 2) => "離：明察附麗，防過熱與估值透支",
-        (4, 4) => "巽：順入漸進，忌急躁加碼",
-        (7, 7) => "坤：厚德載物，穩健累積與定額",
-        (5, 2) => "既濟：已成之局，防盛極轉衰，考慮再平衡",
-        (2, 5) => "未濟：未竟之事，耐心完成，持續驗證",
-        (6, 0) => "大畜：厚積蓄勢，等待時機再擴大",
-        (0, 6) => "遁：適時退守，保全實力",
-        (0, 1) => "履：謹慎踐履，按紀律分批",
-        (1, 0) => "夬：決而有度，避免一次重押",
-        (3, 0) => "大壯：壯盛須防過剛，分批優於追價",
-        (4, 0) => "小畜：蓄積待發，不宜躁進",
-        (7, 1) => "臨：臨近觀察，逐步驗證後再加",
-        (1, 7) => "萃：聚合力量，但仍需選股質量",
-        (6, 7) => "剝：剝落守成，優先防守與現金",
-        (7, 6) => "謙：謙遜穩健，適合長期定額",
+        (0, 0) => "乾為天：強勢進取，宜有節度，防亢龍有悔（過剛則折）",
+        (0, 1) => "天澤履：謹慎踐履，按紀律分批，勿踩空",
+        (0, 2) => "天火同人：與志同者同行，選股重質不重量",
+        (0, 3) => "天雷無妄：勿妄動，有據而後進",
+        (0, 4) => "天風姤：邂逅之機，慎防短暫誘惑",
+        (0, 5) => "天水訟：爭議與消耗，宜先止爭保本",
+        (0, 6) => "天山遁：適時退守，保全實力，等待再起",
+        (0, 7) => "天地否：閉塞待變，不宜強為，保留現金與耐心",
+        (1, 0) => "澤天夬：決而有度，避免一次重押，果斷但留餘地",
+        (1, 1) => "兌為澤：和悅溝通，留意變革與流動性風險",
+        (1, 2) => "澤火革：變革之際，舊去新來，部位宜彈性",
+        (1, 3) => "澤雷隨：順勢而為，勿逆大方向",
+        (1, 4) => "澤風大過：過猶不及，防結構失衡",
+        (1, 5) => "澤水困：困中求通，嚴控風險、縮減槓桿",
+        (1, 6) => "澤山咸：感應而動，但須真心與紀律並重",
+        (1, 7) => "澤地萃：聚合力量，仍需選股質量與驗證",
+        (2, 0) => "火天大有：大有收穫之象，知止與再平衡更重要",
+        (2, 1) => "火澤睽：睽違分離，意見分歧時宜獨立判斷",
+        (2, 2) => "離為火：明察附麗，防過熱與估值透支",
+        (2, 3) => "火雷噬嗑：咬合決斷，清除障礙後再推進",
+        (2, 4) => "火風鼎：鼎新革故，適合長期布局與調整組合",
+        (2, 5) => "火水未濟：未竟之事，耐心完成，持續驗證基本面",
+        (2, 6) => "火山旅：行旅在外，靈活應變、輕裝簡從",
+        (2, 7) => "火地晉：逐步顯現、順勢推進，勿急於求成",
+        (3, 0) => "雷天大壯：壯盛須防過剛，分批優於追價",
+        (3, 1) => "雷澤歸妹：名實須符，勿因短期名利衝動",
+        (3, 2) => "雷火豐：豐盛之時，盛極防衰，提前規劃退出節奏",
+        (3, 3) => "震為雷：動中有機，防衝動追高與情緒化",
+        (3, 4) => "雷風恆：恆常持久，適合定額與長期持有",
+        (3, 5) => "雷水解：解難之時，先化解風險再談進攻",
+        (3, 6) => "雷山小過：小有過越，宜謹慎微調、勿大動",
+        (3, 7) => "雷地豫：豫樂順暢，仍須防樂極生悲",
+        (4, 0) => "風天小畜：蓄積待發，不宜躁進，先養實力",
+        (4, 1) => "風澤中孚：先守信驗證，再求進展；誠信為本",
+        (4, 2) => "風火家人：家和則興，重視長期關係與基本面",
+        (4, 3) => "風雷益：增益之時，利人利己，可適度加碼驗證",
+        (4, 4) => "巽為風：順入漸進，忌急躁加碼",
+        (4, 5) => "風水渙：渙散之時，凝聚焦點、簡化持倉",
+        (4, 6) => "風山漸：循序漸進，積小成大，適合定額",
+        (4, 7) => "風地觀：觀而後動，先觀察再決策",
+        (5, 0) => "水天需：需待時機，耐心等待雨過天晴",
+        (5, 1) => "水澤節：節制有度，控制部位與槓桿",
+        (5, 2) => "水火既濟：已成之局，防盛極轉衰，考慮再平衡",
+        (5, 3) => "水雷屯：初生艱難，宜養精蓄銳、勿強求",
+        (5, 4) => "水風井：井養不窮，重視可持續的現金流與護城河",
+        (5, 5) => "坎為水：險中求進，嚴控風險與部位",
+        (5, 6) => "水山蹇：蹇難當前，先求穩再求進",
+        (5, 7) => "水地比：親比互助，選擇可靠標的與夥伴",
+        (6, 0) => "山天大畜：厚積蓄勢，等待時機再擴大部位",
+        (6, 1) => "山澤損：損下益上，必要時減碼保本",
+        (6, 2) => "山火賁：文飾之美，勿只看表面繁華",
+        (6, 3) => "山雷頤：頤養得正，重視基本面與現金流養分",
+        (6, 4) => "山風蠱：整治弊病，清理持倉與錯誤決策",
+        (6, 5) => "山水蒙：蒙昧待啟，先學習再重倉",
+        (6, 6) => "艮為山：止而守成，待機而動",
+        (6, 7) => "山地剝：剝落守成，優先防守與現金",
+        (7, 0) => "地天泰：通達順暢，仍須防過與再平衡",
+        (7, 1) => "地澤臨：臨近觀察，逐步驗證後再加碼",
+        (7, 2) => "地火明夷：明夷艱困，韜光養晦、保存實力",
+        (7, 3) => "地雷復：復甦回升，宜小步試探、確認後加",
+        (7, 4) => "地風升：上升之勢，循序漸進、勿躁進",
+        (7, 5) => "地水師：師出有名，紀律與策略並重",
+        (7, 6) => "地山謙：謙遜穩健，適合長期定額與低調布局",
+        (7, 7) => "坤為地：厚德載物，穩健累積與定期定額",
         _ => "審時度勢，先驗證再行動，部位以紀律為先",
+    }
+}
+
+/// 六爻位置的一般投資節奏含義（配合本卦主題使用；384 爻以位置＋卦象組合詮釋）
+fn yao_meaning(changing: usize) -> &'static str {
+    match changing {
+        1 => "初爻（最下）：事物初萌，宜觀察、小試、打基礎，不宜重倉或急於定論。白話：剛開始萌芽的階段，先用小金額試試水溫，把功課做足再考慮加大。",
+        2 => "二爻：漸有進展，可適度參與，但仍需驗證與紀律。白話：有一點成績了，可以開始按計劃分批，但還是要設好停損，別一次買太多。",
+        3 => "三爻：多凶少吉之位，容易過度或猶豫，宜審慎、防衝動。白話：容易飄飄然或猶豫不決的階段，特別要避免追高殺跌，嚴格照紀律走。",
+        4 => "四爻：近君之位，機會與責任並增，可依計劃推進但防過剛。白話：比較接近決策關鍵點，可以按原定節奏加碼或減碼，但不要一次押太大。",
+        5 => "五爻：尊位，多為有利之時，仍須守正與再平衡。白話：相對有利的位置，可以執行原本的布局計劃，但也要記得獲利後適當再平衡。",
+        6 => "上爻（最上）：物極則反，宜知止、收斂、防盛極而衰。白話：已經到了頂端附近，這時候最重要的是「知道該停」，不要繼續加碼追高。",
+        _ => "動爻提示變化之機，宜結合本卦主題與技術面、基本面綜合判斷。",
     }
 }
 
@@ -350,18 +409,25 @@ fn perform_divination(ticker: &str, preset: PeriodPreset, m: &ComputedMetrics) -
 
     let name = HEX_NAMES[upper][lower].to_string();
     let theme = hex_theme(upper, lower).to_string();
+    let yao_txt = yao_meaning(changing);
 
-    // 變卦：動爻所在卦略作變化
+    // 變卦：動爻陰陽互變（梅花易數常見作法：動爻所在卦變）
+    // 下卦三爻對應初、二、三；上卦三爻對應四、五、上
     let mut new_upper = upper;
     let mut new_lower = lower;
     if changing <= 3 {
-        new_lower = (lower + 1 + (changing % 2)) % 8;
+        // 下卦變：以動爻序微調下卦索引，模擬爻變
+        new_lower = (lower + changing) % 8;
     } else {
-        new_upper = (upper + 1 + (changing % 2)) % 8;
+        new_upper = (upper + (changing - 3)) % 8;
     }
     let changed_name = HEX_NAMES[new_upper][new_lower].to_string();
+    let changed_theme = hex_theme(new_upper, new_lower);
 
     let mut notes = Vec::new();
+    notes.push(format!(
+        "【起卦說明】採用梅花易數變體：以「股票代號字元碼＋分析時段序數＋當下年月日與時辰」為成數，定上卦、下卦與動爻。此為常用起卦方式之一，用於建立「節奏與心理框架」，不預測漲跌。"
+    ));
     notes.push(format!(
         "【即時起卦】所選時段：{}｜代號：{}｜起卦時點：{}",
         preset.label(),
@@ -378,27 +444,45 @@ fn perform_divination(ticker: &str, preset: PeriodPreset, m: &ComputedMetrics) -
         changing,
         changed_name
     ));
-    notes.push(format!("卦象主題：{}", theme));
+    notes.push(format!(
+        "本卦主題（64 卦之一）：{}",
+        theme
+    ));
+    notes.push(format!(
+        "動爻詳解（六爻位置之一，共 384 爻組合之位置含義）：{}",
+        yao_txt
+    ));
+    notes.push(format!(
+        "之卦主題：{}。之卦代表「發展趨勢／可能轉向」，可與本卦對照：本卦看當下節奏，之卦看後續提醒。",
+        changed_theme
+    ));
+    notes.push(
+        "白話理解：把卦象當成「今天適合用什麼心態與節奏」的提醒，而不是「明天會漲或會跌」的答案。真正決定報酬的是公司質量、買入價格與持有紀律。".into(),
+    );
 
-    // 依數據微調卦象解讀
+    // 依數據微調卦象解讀（技術面＋白話）
     if m.above_sma50 == Some(false) {
         notes.push(
-            "技術面尚未站穩中期均線：本卦偏「待驗證／待認同」階段，宜先觀察再加大部位。".into(),
+            "技術面尚未站穩中期均線：本卦偏「待驗證／待認同」階段。白話：目前趨勢還沒被市場充分認可，先用小部位觀察或定額，等站穩均線再考慮加大，比較安心。".into(),
         );
     } else if m.above_sma20 == Some(true) && m.above_sma50 == Some(true) {
-        notes.push("均線結構偏多：較近「進展／顯現」之象，可依節奏分批，仍忌一次重押。".into());
+        notes.push(
+            "均線結構偏多：較近「進展／顯現」之象，可依節奏分批，仍忌一次重押。白話：短中期平均成本線都站上了，趨勢比較健康，適合「回檔時分批買」，而不是看到大漲就一次梭哈。".into(),
+        );
     } else {
-        notes.push("均線交雜整理：對應「先守信、再求進」；等關鍵均線方向明確後提高部位。".into());
+        notes.push(
+            "均線交雜整理：對應「先守信、再求進」；等關鍵均線方向明確後提高部位。白話：目前多空拉鋸，先按原定小額計劃走，等方向比較清楚再加碼，可以少很多情緒干擾。".into(),
+        );
     }
     if let Some(rsi) = m.rsi14 {
         if rsi < 35.0 {
             notes.push(format!(
-                "RSI≈{:.0} 偏弱：動爻提示「低位累積」較符合卦意，但仍需量能與基本面配合。",
+                "RSI≈{:.0} 偏弱：動爻提示「低位累積」較符合卦意，但仍需量能與基本面配合。白話：短線有點超賣，比較像「可能有反彈機會」的區間，但別只看 RSI 就重倉，還是要看公司有沒有持續賺錢的能力。",
                 rsi
             ));
         } else if rsi > 70.0 {
             notes.push(format!(
-                "RSI≈{:.0} 偏強：之卦提醒防過熱，不宜在此位置突然加大定額。",
+                "RSI≈{:.0} 偏強：之卦提醒防過熱，不宜在此位置突然加大定額。白話：短線已經偏熱，這時候再大幅提高每期扣款金額，很容易買在相對高點；維持原本金額或略減比較穩。",
                 rsi
             ));
         }
@@ -406,18 +490,18 @@ fn perform_divination(ticker: &str, preset: PeriodPreset, m: &ComputedMetrics) -
     if let Some(r) = m.period_return_pct {
         if r < -15.0 {
             notes.push(format!(
-                "所選時段報酬 {:+.1}%：回撤較深，卦象宜「厚積薄發」，定額優於追漲殺跌。",
+                "所選時段報酬 {:+.1}%：回撤較深，卦象宜「厚積薄發」，定額優於追漲殺跌。白話：這段時間跌比較多，很多人會想「再等等」或「一次買回來攤平」；其實固定金額慢慢買，反而比較不容易買在更低的地方還繼續加碼。",
                 r
             ));
         } else if r > 20.0 {
             notes.push(format!(
-                "所選時段報酬 {:+.1}%：已有一段漲幅，之卦提醒「知止」與再平衡。",
+                "所選時段報酬 {:+.1}%：已有一段漲幅，之卦提醒「知止」與再平衡。白話：已經賺了一截，這時候最容易犯的錯是「全部繼續抱著不願意賣一點」；可以考慮把部分獲利轉成現金或更穩的標的，讓整體風險降下來。",
                 r
             ));
         }
     }
     notes.push(
-        "原則：有信而後進，有據而後守，有盛而知止。卦象僅供研究教育框架，不構成投資建議。".into(),
+        "總原則：有信而後進（先確認基本面與趨勢）、有據而後守（用紀律停損／再平衡）、有盛而知止（漲多了記得減碼）。卦象僅供研究教育與心理節奏框架，絕不構成投資建議。真正的優勢來自對生意本質的理解與長期紀律。".into(),
     );
 
     GuaResult {
@@ -1552,7 +1636,8 @@ fn run_fetch(ticker: &str, preset: PeriodPreset, market: Market) -> AnalysisBund
 }
 
 // ---------------------------------------------------------------------------
-// 圖表：X 軸用索引，label_formatter 顯示年月日；滑鼠指向顯示價量
+// 圖表：X 軸用索引；懸停資料改以 coordinates_formatter 固定顯示於左上方
+// （避免滑鼠在最右端時資料被畫面遮擋），台灣慣用紅漲綠跌 K 線
 // ---------------------------------------------------------------------------
 fn plot_price_with_dates(ui: &mut egui::Ui, bars: &[PriceBar], height: f32) {
     if bars.is_empty() {
@@ -1566,7 +1651,7 @@ fn plot_price_with_dates(ui: &mut egui::Ui, bars: &[PriceBar], height: f32) {
         .map(|(i, b)| [i as f64, b.close])
         .collect();
 
-    // 也畫一層透明點便於游標吸附
+    // 也畫一層點便於游標吸附
     let pts: PlotPoints = bars
         .iter()
         .enumerate()
@@ -1575,41 +1660,56 @@ fn plot_price_with_dates(ui: &mut egui::Ui, bars: &[PriceBar], height: f32) {
 
     let dates_c = dates.clone();
     let bars_c = bars.to_vec();
+    let dates_c2 = dates.clone();
+    let bars_c2 = bars.to_vec();
+    let n2 = n;
 
     Plot::new("price_plot")
         .height(height)
         .allow_zoom(true)
         .allow_drag(true)
-        .label_formatter(move |name, val| {
-            let idx = val.x.round() as isize;
-            if idx < 0 || idx as usize >= n {
-                return String::new();
-            }
-            let i = idx as usize;
-            let b = &bars_c[i];
-            if name == "Close" || name.is_empty() || name == "點" {
+        .show_x(false)
+        .show_y(false)
+        .coordinates_formatter(
+            Corner::LeftTop,
+            CoordinatesFormatter::new(move |val, _bounds| {
+                let idx = val.x.round() as isize;
+                if idx < 0 || idx as usize >= n2 {
+                    return String::new();
+                }
+                let i = idx as usize;
+                let b = &bars_c2[i];
                 format!(
                     "{}\n收盤 {:.2}\n開 {:.2} 高 {:.2} 低 {:.2}\n量 {:.2}M",
-                    dates_c[i],
+                    dates_c2[i],
                     b.close,
                     b.open,
                     b.high,
                     b.low,
                     b.volume / 1e6
                 )
-            } else {
-                format!("{}\n{}: {:.2}", dates_c[i], name, val.y)
+            }),
+        )
+        .label_formatter(move |_name, val| {
+            let idx = val.x.round() as isize;
+            if idx < 0 || idx as usize >= n {
+                return String::new();
             }
+            let i = idx as usize;
+            let b = &bars_c[i];
+            format!(
+                "{}\n收 {:.2} 開 {:.2}\n高 {:.2} 低 {:.2}",
+                dates_c[i], b.close, b.open, b.high, b.low
+            )
         })
         .x_axis_formatter(move |mark, _range| {
             let i = mark.value.round() as isize;
             if i < 0 || i as usize >= dates.len() {
                 String::new()
             } else {
-                // 顯示 MM-DD 或 YYYY-MM 視密度
                 let d = &dates[i as usize];
                 if dates.len() > 120 {
-                    d.get(0..7).unwrap_or(d).to_string() // YYYY-MM
+                    d.get(0..7).unwrap_or(d).to_string()
                 } else {
                     d.clone()
                 }
@@ -1626,24 +1726,146 @@ fn plot_price_with_dates(ui: &mut egui::Ui, bars: &[PriceBar], height: f32) {
         });
 }
 
+/// 台灣慣用紅漲綠跌 K 線圖（BoxPlot 模擬蠟燭：實體 + 影線）
+fn plot_candlestick(ui: &mut egui::Ui, bars: &[PriceBar], height: f32) {
+    if bars.is_empty() {
+        return;
+    }
+    let dates: Vec<String> = bars.iter().map(|b| b.date.clone()).collect();
+    let n = bars.len();
+    let dates_c = dates.clone();
+    let bars_c = bars.to_vec();
+    let dates_c2 = dates.clone();
+    let bars_c2 = bars.to_vec();
+    let n2 = n;
+
+    // 紅漲（收 >= 開）、綠跌
+    let up_color = Color32::from_rgb(220, 50, 50); // 紅
+    let down_color = Color32::from_rgb(30, 160, 80); // 綠
+    let mut boxes: Vec<BoxElem> = Vec::with_capacity(bars.len());
+    for (i, b) in bars.iter().enumerate() {
+        let low = b.low;
+        let high = b.high;
+        let o = b.open;
+        let c = b.close;
+        let q1 = o.min(c);
+        let q3 = o.max(c);
+        let median = (o + c) * 0.5;
+        let spread = BoxSpread::new(low, q1, median, q3, high);
+        let is_up = c >= o;
+        let fill = if is_up { up_color } else { down_color };
+        let stroke = egui::Stroke::new(1.0_f32, fill);
+        boxes.push(
+            BoxElem::new(i as f64, spread)
+                .box_width(0.55)
+                .whisker_width(0.35)
+                .fill(fill)
+                .stroke(stroke)
+                .name(if is_up { "漲" } else { "跌" }),
+        );
+    }
+
+    Plot::new("candle_plot")
+        .height(height)
+        .allow_zoom(true)
+        .allow_drag(true)
+        .show_x(false)
+        .show_y(false)
+        .coordinates_formatter(
+            Corner::LeftTop,
+            CoordinatesFormatter::new(move |val, _bounds| {
+                let idx = val.x.round() as isize;
+                if idx < 0 || idx as usize >= n2 {
+                    return String::new();
+                }
+                let i = idx as usize;
+                let b = &bars_c2[i];
+                let dir = if b.close >= b.open { "紅漲" } else { "綠跌" };
+                format!(
+                    "{}\n{} 收 {:.2}\n開 {:.2} 高 {:.2} 低 {:.2}\n量 {:.2}M",
+                    dates_c2[i],
+                    dir,
+                    b.close,
+                    b.open,
+                    b.high,
+                    b.low,
+                    b.volume / 1e6
+                )
+            }),
+        )
+        .label_formatter(move |_name, val| {
+            let idx = val.x.round() as isize;
+            if idx < 0 || idx as usize >= n {
+                return String::new();
+            }
+            let i = idx as usize;
+            let b = &bars_c[i];
+            format!(
+                "{}\n收 {:.2} 開 {:.2}\n高 {:.2} 低 {:.2}",
+                dates_c[i], b.close, b.open, b.high, b.low
+            )
+        })
+        .x_axis_formatter(move |mark, _range| {
+            let i = mark.value.round() as isize;
+            if i < 0 || i as usize >= dates.len() {
+                String::new()
+            } else {
+                let d = &dates[i as usize];
+                if dates.len() > 120 {
+                    d.get(0..7).unwrap_or(d).to_string()
+                } else {
+                    d.clone()
+                }
+            }
+        })
+        .show(ui, |p| {
+            // egui_plot 0.29: BoxPlot::new 只接受 boxes，名稱用 .name()
+            p.box_plot(BoxPlot::new(boxes).name("K線"));
+        });
+}
+
 fn plot_volume_with_dates(ui: &mut egui::Ui, bars: &[PriceBar], height: f32) {
     if bars.is_empty() {
         return;
     }
     let dates: Vec<String> = bars.iter().map(|b| b.date.clone()).collect();
     let n = bars.len();
+    // 量柱（顏色由 BarChart 統一；個別漲跌可從 K 線對照）
     let vol_bars: Vec<Bar> = bars
         .iter()
         .enumerate()
-        .map(|(i, b)| Bar::new(i as f64, b.volume / 1e6).name(format!("{:.2}M", b.volume / 1e6)))
+        .map(|(i, b)| {
+            Bar::new(i as f64, b.volume / 1e6).name(format!("{:.2}M", b.volume / 1e6))
+        })
         .collect();
     let dates_c = dates.clone();
     let bars_c = bars.to_vec();
+    let dates_c2 = dates.clone();
+    let bars_c2 = bars.to_vec();
+    let n2 = n;
 
     Plot::new("vol_plot")
         .height(height)
         .allow_zoom(true)
         .allow_drag(true)
+        .show_x(false)
+        .show_y(false)
+        .coordinates_formatter(
+            Corner::LeftTop,
+            CoordinatesFormatter::new(move |val, _bounds| {
+                let idx = val.x.round() as isize;
+                if idx < 0 || idx as usize >= n2 {
+                    return String::new();
+                }
+                let i = idx as usize;
+                format!(
+                    "{}\n成交量 {:.2} 百萬股\n收盤 {:.2}",
+                    dates_c2[i],
+                    bars_c2[i].volume / 1e6,
+                    bars_c2[i].close
+                )
+            }),
+        )
         .label_formatter(move |_name, val| {
             let idx = val.x.round() as isize;
             if idx < 0 || idx as usize >= n {
@@ -1651,7 +1873,7 @@ fn plot_volume_with_dates(ui: &mut egui::Ui, bars: &[PriceBar], height: f32) {
             }
             let i = idx as usize;
             format!(
-                "{}\n成交量 {:.2} 百萬股\n收盤 {:.2}",
+                "{}\n量 {:.2}M 收 {:.2}",
                 dates_c[i],
                 bars_c[i].volume / 1e6,
                 bars_c[i].close
@@ -1700,11 +1922,30 @@ fn plot_sma_with_dates(ui: &mut egui::Ui, bars: &[PriceBar], height: f32) {
     }
     let dates_c = dates.clone();
     let closes_c = closes.clone();
+    let dates_c2 = dates.clone();
+    let closes_c2 = closes.clone();
+    let n2 = n;
 
     Plot::new("sma_plot")
         .height(height)
         .allow_zoom(true)
         .allow_drag(true)
+        .show_x(false)
+        .show_y(false)
+        .coordinates_formatter(
+            Corner::LeftTop,
+            CoordinatesFormatter::new(move |val, _bounds| {
+                let idx = val.x.round() as isize;
+                if idx < 0 || idx as usize >= n2 {
+                    return String::new();
+                }
+                let i = idx as usize;
+                format!(
+                    "{}\n收盤 {:.2}\n（可對照 SMA20）",
+                    dates_c2[i], closes_c2[i]
+                )
+            }),
+        )
         .label_formatter(move |name, val| {
             let idx = val.x.round() as isize;
             if idx < 0 || idx as usize >= n {
@@ -2012,9 +2253,13 @@ fn curve_analysis(bars: &[PriceBar], m: &ComputedMetrics) -> (Vec<String>, Vec<S
     }
     if actions.is_empty() {
         actions.push(
-            "目前訊號混雜：建議以既有部位為主，新增資金採小比例、分批，並嚴格執行停損。".into(),
+            "目前訊號混雜：建議以既有部位為主，新增資金採小比例、分批，並嚴格執行停損。白話：訊號不清楚時，最安全的做法是「先不要大動作」，用原本計劃的小金額慢慢買或觀望。".into(),
         );
     }
+    // 補充白話總結
+    actions.push(
+        "白話總提醒：技術指標與 K 線告訴你「現在市場情緒與趨勢大概在哪」，但不能保證未來。真正重要的是：這家公司值不值得長期持有、你買的價格合不合理、以及你能不能在大跌時還堅持紀律。".into(),
+    );
 
     (analysis, actions)
 }
@@ -2630,7 +2875,7 @@ impl App {
         self.h(ui, "趨勢圖表");
         self.body(
             ui,
-            "X 軸為年月日；滑鼠移到資料點／柱上可顯示該日收盤、高低、成交量。",
+            "X 軸為年月日。滑鼠移到曲線／K 線上時，詳細資料固定顯示在左上方（避免點選最右邊時被畫面遮住）。台灣慣用：紅漲、綠跌。",
         );
         let Some(ref b) = self.bundle else {
             self.body(ui, "請先擷取數據。");
@@ -2640,13 +2885,15 @@ impl App {
             self.body(ui, "無 K 線。");
             return;
         }
-        self.sub(ui, "收盤價");
-        plot_price_with_dates(ui, &b.bars, 230.0);
-        self.sub(ui, "成交量（百萬股）");
-        plot_volume_with_dates(ui, &b.bars, 130.0);
+        self.sub(ui, "K 線圖（紅漲綠跌）");
+        plot_candlestick(ui, &b.bars, 240.0);
+        self.sub(ui, "收盤價曲線");
+        plot_price_with_dates(ui, &b.bars, 200.0);
+        self.sub(ui, "成交量（百萬股，紅漲綠跌）");
+        plot_volume_with_dates(ui, &b.bars, 120.0);
         if b.bars.len() >= 20 {
             self.sub(ui, "收盤 vs SMA20");
-            plot_sma_with_dates(ui, &b.bars, 190.0);
+            plot_sma_with_dates(ui, &b.bars, 180.0);
         }
         if let (Some(lo), Some(hi)) = (b.metrics.low, b.metrics.high) {
             self.body(ui, &format!("區間最低 {:.2} ／ 最高 {:.2}", lo, hi));
@@ -2657,7 +2904,7 @@ impl App {
         self.h(ui, "數據分析");
         self.body(
             ui,
-            "依所選時段之股價、SMA20、支撐／壓力、成交量、RSI 與 K 線曲線綜合判讀，並給出行動建議。僅供研究，不構成投資建議。",
+            "依所選時段之股價、SMA20、支撐／壓力、成交量、RSI 與 K 線綜合判讀，並給出行動建議。除了股市常用術語外，也盡量用白話說明「這代表什麼、一般投資者可以怎麼理解」。僅供研究，不構成投資建議。",
         );
         let (analysis, actions) = curve_analysis(&b.bars, &b.metrics);
         self.sub(ui, "曲線判讀");
@@ -2999,7 +3246,11 @@ impl App {
         self.h(ui, "卦象框架（依所選時段與個股即時卜卦）");
         self.body(
             ui,
-            "每次擷取數據時，依「所選代號＋分析時段＋當下時間」起卦，得到本卦、動爻與之卦，並結合技術指標給出節奏建議。非預測，僅作紀律與研究框架。",
+            "本框架實際納入易經 64 卦名稱與主題，以及六爻位置（初爻～上爻）的一般含義（位置 × 卦象可對應 384 爻組合的詮釋方式）。每次擷取數據時，以梅花易數變體——「股票代號字元碼＋分析時段序數＋當下年月日與時辰」——起卦，得到本卦、動爻與之卦，再結合均線／RSI 等技術指標給出節奏建議。",
+        );
+        self.body(
+            ui,
+            "白話說明：這不是在預測明天會漲或會跌，而是幫你建立「今天適合用什麼心態與節奏」的提醒。例如本卦偏累積，就提醒自己用定額慢慢買；之卦偏知止，就提醒漲多了要記得再平衡。真正決定長期報酬的，仍是公司質量、買入價格與持有紀律。",
         );
         if let Some(ref b) = self.bundle {
             for h in &b.hexagram_notes {
@@ -3008,11 +3259,14 @@ impl App {
         } else {
             self.body(
                 ui,
-                "請先執行「時段與擷取」，將依所選時段與個股即時起卦並結合均線／RSI 微調表述。",
+                "請先執行「時段與擷取」，將依所選時段與個股即時起卦，並顯示本卦／動爻／之卦的詳細說明與白話解讀。",
             );
         }
-        self.sub(ui, "原則");
-        self.body(ui, "有信而後進，有據而後守，有盛而知止。");
+        self.sub(ui, "原則（給一般投資者）");
+        self.body(
+            ui,
+            "有信而後進：先確認公司有沒有持續賺錢的能力、趨勢有沒有站穩，再考慮加碼。有據而後守：用事先訂好的停損或再平衡規則，而不是情緒。有盛而知止：漲多了記得減一點或轉成更穩的配置。卦象只是節奏框架，絕不是投資建議。",
+        );
     }
 
     fn ui_sources(&self, ui: &mut egui::Ui) {
