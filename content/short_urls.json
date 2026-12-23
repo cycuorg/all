@@ -1,0 +1,86 @@
+{
+  "h000001": {
+    "file": "About.html",
+    "status": "active",
+    "target": "About.html#h000001",
+    "title": "About"
+  },
+  "h000002": {
+    "file": "啟動.html",
+    "status": "active",
+    "target": "啟動.html#h000002",
+    "title": "啟動"
+  },
+  "h000003": {
+    "file": "new.html",
+    "status": "active",
+    "target": "new.html#h000003",
+    "title": "new"
+  },
+  "h000004": {
+    "file": "GOOG.html",
+    "status": "active",
+    "target": "GOOG.html#h000004",
+    "title": "GOOG"
+  },
+  "h000005": {
+    "file": "GOOG_分析.html",
+    "status": "active",
+    "target": "GOOG_分析.html#h000005",
+    "title": "GOOG_分析"
+  },
+  "h000006": {
+    "file": "分析架構.html",
+    "status": "active",
+    "target": "分析架構.html#h000006",
+    "title": "分析架構"
+  },
+  "h000007": {
+    "file": "GOOG_數據.html",
+    "status": "active",
+    "target": "GOOG_數據.html#h000007",
+    "title": "GOOG_數據"
+  },
+  "h000008": {
+    "file": "math_eq.html",
+    "status": "active",
+    "target": "math_eq.html#h000008",
+    "title": "math_eq"
+  },
+  "h000009": {
+    "file": "股票.html",
+    "status": "active",
+    "target": "股票.html#h000009",
+    "title": "股票"
+  },
+  "h000010": {
+    "file": "歷史重演.html",
+    "status": "active",
+    "target": "歷史重演.html#h000010",
+    "title": "歷史重演"
+  },
+  "h000011": {
+    "file": "K線圖.html",
+    "status": "active",
+    "target": "K線圖.html#h000011",
+    "title": "K線圖"
+  },
+  "h000012": {
+    "file": "股票分析.html",
+    "status": "active",
+    "target": "股票分析.html#h000012",
+    "title": "股票分析"
+  },
+  "h000013": {
+    "file": "價量數據.html",
+    "status": "active",
+    "target": "價量數據.html#h000013",
+    "title": "價量數據"
+  },
+  "h000014": {
+    "file": "Prog.html",
+    "status": "active",
+    "target": "Prog.html#h000014",
+    "title": "Prog"
+  }
+}

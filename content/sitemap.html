@@ -190,32 +190,32 @@ pre, pre code, .syntaxhighlighter .line, .syntaxhighlighter table td.code .line 
 <div id="tipue_search_content">
 <h1>網站地圖</h1>
 <ul>
-<li><a href="About.html">About</a></li>
-<li><a href="啟動.html">啟動</a></li>
-<li><a href="new.html">new</a>
+<li><a href="About.html">About</a> <button type="button" style="font-size:.8em;margin-left:6px" onclick="copyShortUrl('h000001', this)">複製短網址</button></li>
+<li><a href="啟動.html">啟動</a> <button type="button" style="font-size:.8em;margin-left:6px" onclick="copyShortUrl('h000002', this)">複製短網址</button></li>
+<li><a href="new.html">new</a> <button type="button" style="font-size:.8em;margin-left:6px" onclick="copyShortUrl('h000003', this)">複製短網址</button>
 <ul>
-<li><a href="GOOG.html">GOOG</a>
+<li><a href="GOOG.html">GOOG</a> <button type="button" style="font-size:.8em;margin-left:6px" onclick="copyShortUrl('h000004', this)">複製短網址</button>
 <ul>
-<li><a href="GOOG_分析.html">GOOG_分析</a></li>
-<li><a href="分析架構.html">分析架構</a></li>
-<li><a href="GOOG_數據.html">GOOG_數據</a></li>
+<li><a href="GOOG_分析.html">GOOG_分析</a> <button type="button" style="font-size:.8em;margin-left:6px" onclick="copyShortUrl('h000005', this)">複製短網址</button></li>
+<li><a href="分析架構.html">分析架構</a> <button type="button" style="font-size:.8em;margin-left:6px" onclick="copyShortUrl('h000006', this)">複製短網址</button></li>
+<li><a href="GOOG_數據.html">GOOG_數據</a> <button type="button" style="font-size:.8em;margin-left:6px" onclick="copyShortUrl('h000007', this)">複製短網址</button></li>
 </ul>
 </li>
-<li><a href="math_eq.html">math_eq</a></li>
+<li><a href="math_eq.html">math_eq</a> <button type="button" style="font-size:.8em;margin-left:6px" onclick="copyShortUrl('h000008', this)">複製短網址</button></li>
 </ul>
 </li>
-<li><a href="股票.html">股票</a>
+<li><a href="股票.html">股票</a> <button type="button" style="font-size:.8em;margin-left:6px" onclick="copyShortUrl('h000009', this)">複製短網址</button>
 <ul>
-<li><a href="歷史重演.html">歷史重演</a></li>
-<li><a href="K線圖.html">K線圖</a></li>
+<li><a href="歷史重演.html">歷史重演</a> <button type="button" style="font-size:.8em;margin-left:6px" onclick="copyShortUrl('h000010', this)">複製短網址</button></li>
+<li><a href="K線圖.html">K線圖</a> <button type="button" style="font-size:.8em;margin-left:6px" onclick="copyShortUrl('h000011', this)">複製短網址</button></li>
 </ul>
 </li>
-<li><a href="股票分析.html">股票分析</a>
+<li><a href="股票分析.html">股票分析</a> <button type="button" style="font-size:.8em;margin-left:6px" onclick="copyShortUrl('h000012', this)">複製短網址</button>
 <ul>
-<li><a href="價量數據.html">價量數據</a></li>
+<li><a href="價量數據.html">價量數據</a> <button type="button" style="font-size:.8em;margin-left:6px" onclick="copyShortUrl('h000013', this)">複製短網址</button></li>
 </ul>
 </li>
-<li><a href="Prog.html">Prog</a></li>
+<li><a href="Prog.html">Prog</a> <button type="button" style="font-size:.8em;margin-left:6px" onclick="copyShortUrl('h000014', this)">複製短網址</button></li>
 </ul>
 
 </div><!-- /tipue_search_content -->
@@ -244,5 +244,18 @@ pre, pre code, .syntaxhighlighter .line, .syntaxhighlighter table td.code .line 
 <script src="./../static/chimper/js/bootstrap-datepicker.min.js"></script>
 <script src="./../static/chimper/js/aos.js"></script>
 <script src="./../static/chimper/js/main.js"></script>
+<script>
+async function copyShortUrl(id, button) {
+  const url = new URL('s/' + encodeURIComponent(id) + '/', document.baseURI).href;
+  try {
+    await navigator.clipboard.writeText(url);
+    const old = button.textContent;
+    button.textContent = '已複製';
+    setTimeout(() => button.textContent = old || '複製短網址', 1800);
+  } catch (e) {
+    window.prompt('請複製短網址：', url);
+  }
+}
+</script>
 </body>
 </html>
