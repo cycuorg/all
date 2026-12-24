@@ -1,4 +1,17 @@
 <h1 id="h000001">About</h1>
+
+
+
+
+
+
+
+
+
+
+
+
+
 <p>all: <a href="https://cycu.org/all">https://cycu.org/all</a> (包羅萬象)</p>
 <p>health: <a href="https://cycu.org/health">https://cycu.org/health</a> (健康)</p>
 <p>history: <a href="https://cycu.org/history">https://cycu.org/history</a> (歷史)</p>
@@ -11,54 +24,245 @@
 <p>art: <a href="https://cycu.org/art">https://cycu.org/art</a> (藝術)</p>
 <p>易經: <a href="https://cycu.org/change">https://cycu.org/change</a> (易經)</p>
 <p>apartment: <a href="https://cycu.org/apartment">https://cycu.org/apartment</a> (公寓大廈管理）</p>
-<h1 id="h000002">啟動</h1>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+<h2 id="h000002">CMS</h2>
+<p>cms-rust.exe 起動之後:</p>
+<p>C:\Users\user_name\AppData\Roaming\cms-rust\certs\ca_key.pem (必須妥善保存，與 ca_cert.pem 配對的私鑰)</p>
+<p>C:\Users\user_name\AppData\Roaming\cms-rust\certs\ca_cert.pem (可以送到 key server 的公鑰)</p>
+<p>透過環境變數 CMS_CERT_DIR，可以指定用來儲存公私鑰的資料夾</p>
+<p>cms-rust.exe 程式碼內容與職責:</p>
+<table border="1" style="border-collapse: collapse; text-align: left;">
+<thead>
+<tr>
+<th>類別</th>
+<th>檔案／目錄</th>
+<th>內容與職責</th>
+</tr>
+</thead>
+<tbody><!-- 程式檔案 -->
+<tr>
+<td rowspan="10">程式檔案</td>
+<td>main.rs</td>
+<td>啟動、設定、憑證、監聽</td>
+</tr>
+<tr>
+<td>routes/mod.rs</td>
+<td>路由表、Origin 防護、大小限制</td>
+</tr>
+<tr>
+<td>auth.rs</td>
+<td>網站標題、密碼、session</td>
+</tr>
+<tr>
+<td>content.rs</td>
+<td>解析、編號、導覽樹、搜尋、安全寫檔</td>
+</tr>
+<tr>
+<td>templates.rs</td>
+<td>動態站版型與前端 JavaScript</td>
+</tr>
+<tr>
+<td>routes/page.rs</td>
+<td>瀏覽、搜尋、登入登出</td>
+</tr>
+<tr>
+<td>routes/editor.rs</td>
+<td>單頁與全文編輯、檔案選擇器</td>
+</tr>
+<tr>
+<td>routes/admin.rs</td>
+<td>設定、Edit All 存檔、Git</td>
+</tr>
+<tr>
+<td>routes/files.rs</td>
+<td>上傳、列表、刪除</td>
+</tr>
+<tr>
+<td>routes/generate.rs</td>
+<td>產生靜態網站與永久短網址</td>
+</tr>
+<!-- 資料檔案 -->
+<tr>
+<td rowspan="7">資料檔案與目錄</td>
+<td>config/content.htm</td>
+<td>儲存網站的全部文章內容</td>
+</tr>
+<tr>
+<td>config/config</td>
+<td>儲存登入密碼的雜湊值</td>
+</tr>
+<tr>
+<td>config/sitetitle</td>
+<td>儲存網站標題</td>
+</tr>
+<tr>
+<td>config/setup.ini</td>
+<td>儲存伺服器設定：IP、Port、SAN</td>
+</tr>
+<tr>
+<td>config/heading_id_counter.txt</td>
+<td>記錄下一個標題 ID 的流水號</td>
+</tr>
+<tr>
+<td>config/heading_ids.json</td>
+<td>記錄所有曾經使用過的標題 ID，避免重複編號</td>
+</tr>
+<tr>
+<td>content/</td>
+<td>存放轉換產生的靜態網站 HTML 頁面</td>
+</tr>
+</tbody>
+</table>
+<p>main.rs 啟動流程:</p>
+<table border="1" style="border-collapse: collapse;">
+<thead>
+<tr>
+<th>順序</th>
+<th>啟動流程</th>
+<th>功能說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>初始化 tracing 日誌</strong></td>
+<td>建立系統日誌與錯誤追蹤機制</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>取得程式根目錄、建立憑證目錄</strong></td>
+<td>確認執行位置並建立憑證儲存位置</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>決定 base_dir，建立必要資料夾與預設檔</strong></td>
+<td>初始化 CMS 所需的資料目錄及設定檔</td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>讀 setup.ini，再以環境變數覆寫</strong></td>
+<td>載入 IP、Port、SAN 等設定，並允許環境變數優先覆寫</td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong>建立 AppState 與 Router</strong></td>
+<td>建立應用程式共享狀態與 HTTP 路由系統</td>
+</tr>
+<tr>
+<td>6</td>
+<td><strong>載入或建立 Root CA</strong></td>
+<td>取得既有根憑證，若不存在則建立新的 Root CA</td>
+</tr>
+<tr>
+<td>7</td>
+<td><strong>簽發伺服器憑證 → 驗證 → 存檔</strong></td>
+<td>使用 Root CA 簽發伺服器憑證，驗證憑證內容後儲存</td>
+</tr>
+<tr>
+<td>8</td>
+<td><strong>啟動 30 天換發工作</strong></td>
+<td>啟動背景憑證更新工作，維持伺服器憑證有效性</td>
+</tr>
+<tr>
+<td>9</td>
+<td><strong>bind_rustls 開始監聽</strong></td>
+<td>使用 TLS 設定綁定指定 IP 與 Port，正式啟動 HTTPS 伺服器</td>
+</tr>
+</tbody>
+</table>
+<p>路由:</p>
+<table border="1" style="border-collapse: collapse; text-align: left; width: 468px;">
+<thead>
+<tr>
+<th style="width: 280.717px;">路由（Route）</th>
+<th style="width: 146.283px;">功能（Function）</th>
+<th style="width: 32px;">需登入</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="width: 280.717px;">GET /</td>
+<td style="width: 146.283px;">瀏覽首頁</td>
+<td style="width: 32px;">否</td>
+</tr>
+<tr>
+<td style="width: 280.717px;">GET /get_page/:heading</td>
+<td style="width: 146.283px;">瀏覽指定文章頁面</td>
+<td style="width: 32px;">否</td>
+</tr>
+<tr>
+<td style="width: 280.717px;">GET /sitemap</td>
+<td style="width: 146.283px;">顯示網站地圖</td>
+<td style="width: 32px;">否</td>
+</tr>
+<tr>
+<td style="width: 280.717px;">GET /search</td>
+<td style="width: 146.283px;">網站內容搜尋</td>
+<td style="width: 32px;">否</td>
+</tr>
+<tr>
+<td style="width: 280.717px;">GET /login</td>
+<td style="width: 146.283px;">顯示登入頁面</td>
+<td style="width: 32px;">否</td>
+</tr>
+<tr>
+<td style="width: 280.717px;">POST /check_login</td>
+<td style="width: 146.283px;">驗證登入帳號密碼</td>
+<td style="width: 32px;">否</td>
+</tr>
+<tr>
+<td style="width: 280.717px;">GET /get_page/:heading/1</td>
+<td style="width: 146.283px;">開啟單頁編輯模式</td>
+<td style="width: 32px;">是</td>
+</tr>
+<tr>
+<td style="width: 280.717px;">POST /save_single_page</td>
+<td style="width: 146.283px;">儲存單頁編輯內容</td>
+<td style="width: 32px;">是</td>
+</tr>
+<tr>
+<td style="width: 280.717px;">GET /edit_all</td>
+<td style="width: 146.283px;">開啟全文編輯介面</td>
+<td style="width: 32px;">是</td>
+</tr>
+<tr>
+<td style="width: 280.717px;">POST /save_page</td>
+<td style="width: 146.283px;">儲存全文編輯內容</td>
+<td style="width: 32px;">是</td>
+</tr>
+<tr>
+<td style="width: 280.717px;">GET /edit_config</td>
+<td style="width: 146.283px;">開啟網站設定介面</td>
+<td style="width: 32px;">是</td>
+</tr>
+<tr>
+<td style="width: 280.717px;">POST /save_config</td>
+<td style="width: 146.283px;">儲存網站設定</td>
+<td style="width: 32px;">是</td>
+</tr>
+<tr>
+<td style="width: 280.717px;">GET /acpform</td>
+<td style="width: 146.283px;">開啟 Git 版本控制操作介面</td>
+<td style="width: 32px;">是</td>
+</tr>
+<tr>
+<td style="width: 280.717px;">POST /do_acp</td>
+<td style="width: 146.283px;">執行 Git add / commit / push</td>
+<td style="width: 32px;">是</td>
+</tr>
+<tr>
+<td style="width: 280.717px;">/image_*、/file_*、/download_list、/delete_file </td>
+<td style="width: 146.283px;">檔案管理</td>
+<td style="width: 32px;">是</td>
+</tr>
+<tr>
+<td style="width: 280.717px;">GET /generate_pages</td>
+<td style="width: 146.283px;">產生靜態網站</td>
+<td style="width: 32px;">是</td>
+</tr>
+</tbody>
+</table>
+<p><br></p>
+<h1  id="h000015">啟動</h1>
 
 
 
@@ -460,6 +664,19 @@ EXIT
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
 <p>[[乾]]</p>
 <p>[[111011]]</p>
 <p class="gua-status" id="gua_status"><br></p>
@@ -592,6 +809,19 @@ EXIT
 })();
 </script>
 <h2 id="h000004">GOOG</h2>
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -2150,6 +2380,19 @@ EXIT
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
 <p><a href="/downloads/GOOG_stock_analysis.7z">GOOG_stock_analysis.7z</a></p>
 <p><a href="/downloads/tw_us_stock_analysis.7z">tw_us_stock_analysis.7z</a></p>
 <!-- MathJax Configuration -->
@@ -2758,6 +3001,19 @@ EXIT
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
 <p><a href="/downloads/tw_us_stock_analysis.7z">tw_us_stock_analysis.7z</a></p>
 <h4>一、現有分析項目詳細說明與可信度評估</h4>
 <p>本程式為 <strong>eframe/egui GUI</strong>，以 Yahoo Finance 公開 API 擷取美股／台股歷史 K 線與即時報價摘要，計算技術指標，並結合簡易規則引擎與「梅花易數變體」即時起卦，產出多層次分析。以下依功能拆解：</p>
@@ -2844,6 +3100,19 @@ EXIT
 <li>真正長期獲利的核心仍是：<strong>選對優質生意、在合理價格分批買入、讓時間複利、嚴格控管風險與行為偏差</strong>。</li>
 </ul>
 <h3 id="h000007">GOOG_數據</h3>
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -3321,6 +3590,19 @@ EXIT
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
 <p>將以下 html 放入頁面標題下方，就可用來 render LaTeX markdown 格式的數學 Equations。</p>
 <pre class="brush:html;auto-links:false;toolbar:false" contenteditable="false">    &lt;!-- MathJax Configuration --&gt;
     &lt;script&gt;
@@ -3342,6 +3624,19 @@ EXIT
     &lt;/script&gt;</pre>
 <p><br></p>
 <h1 id="h000009">股票</h1>
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -6347,6 +6642,19 @@ window.MathJax = {
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
 <!-- MathJax Configuration -->
 <p>
 <script>
@@ -7390,6 +7698,19 @@ window.MathJax = {
 </table>
 <h2 id="h000011">K線圖</h2>
 
+
+
+
+
+
+
+
+
+
+
+
+
+
 <p><a href="/downloads/K線圖教材1.pdf">K線圖教材1.pdf</a></p>
 <h4>台灣股市的 K 線圖：紅漲綠跌的判讀與看盤意義</h4>
 <p>在台灣股市中，我們經常看到股票走勢圖上有一根一根紅色或綠色的柱狀圖，這就是所謂的 K 線圖（Candlestick Chart，蠟燭圖）。</p>
@@ -7862,6 +8183,19 @@ window.MathJax = {
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
 <p>以科學與數據分析的角度評估股票買賣時機，市場主要結合基本面（價值評估）、技術面（統計與動能）與籌碼／市場微結構（資金流向）三大維度的客觀數據，透過統計模型或量化規則尋找具備正期望值的交易訊號。</p>
 <p>一、 常用數據來源（輸入變數）</p>
 <p>在進行數據分析前，通常會彙整以下四類結構化與非結構化數據：</p>
@@ -7947,6 +8281,19 @@ window.MathJax = {
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
 <p>OHLCV 是金融市場與量化分析中最基礎的價量時間序列數據，由五個英文單字的首字母縮寫組成，用來完整記錄一檔股票在「特定時間週期（如 1 分鐘、1 天、1 週）」內的交易全貌。</p>
 <p>OHLCV 的五個組成項目</p>
 <table border="1" cellpadding="8" cellspacing="0" style="border-collapse: collapse; width: 100%; text-align: left;">
@@ -7996,6 +8343,19 @@ window.MathJax = {
 <p>• 還原價（Adjusted OHLC）：在進行長期數據分析或回測時，除權息或股票分割會讓價格出現人為跳空。專業分析通常會使用「還原開高低收（Adjusted OHLC）」，將配股配息的價值加回歷史股價中，才能算出真實的投資報酬率。</p>
 <p>• 衍生指標基礎：幾乎所有技術指標都是由 OHLCV 透過數學公式推導出來的，例如移動平均線（MA）主要使用 C（收盤價），而計算波動度的 ATR（真實波動幅度均值） 則需要同時用到 H、L、C 三個數據。</p>
 <h1 id="h000014">Prog</h1>
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

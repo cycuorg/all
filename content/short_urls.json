@@ -6,10 +6,10 @@
     "title": "About"
   },
   "h000002": {
-    "file": "啟動.html",
+    "file": "CMS.html",
     "status": "active",
-    "target": "啟動.html#h000002",
-    "title": "啟動"
+    "target": "CMS.html#h000002",
+    "title": "CMS"
   },
   "h000003": {
     "file": "new.html",
@@ -82,5 +82,11 @@
     "status": "active",
     "target": "Prog.html#h000014",
     "title": "Prog"
+  },
+  "h000015": {
+    "file": "啟動.html",
+    "status": "active",
+    "target": "啟動.html#h000015",
+    "title": "啟動"
   }
 }
