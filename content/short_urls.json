@@ -12,10 +12,10 @@
     "title": "CMS"
   },
   "h000003": {
-    "file": "new.html",
+    "file": "美股.html",
     "status": "active",
-    "target": "new.html#h000003",
-    "title": "new"
+    "target": "美股.html#h000003",
+    "title": "美股"
   },
   "h000004": {
     "file": "GOOG.html",
